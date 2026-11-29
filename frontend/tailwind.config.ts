@@ -7,17 +7,33 @@ const config: Config = {
     extend: {
       colors: {
         navy: {
-          900: 'rgb(var(--color-navy-900) / <alpha-value>)',
+          50: '#F3F6FB',
+          100: '#E4EAF4',
+          200: '#C8D3E6',
+          300: '#9DB0CF',
+          400: '#6C86B4',
+          500: '#4A669A',
+          600: '#38507D',
           700: 'rgb(var(--color-navy-700) / <alpha-value>)',
+          800: '#0F2656',
+          900: 'rgb(var(--color-navy-900) / <alpha-value>)',
+          950: '#070F26',
         },
         brand: {
           blue: 'rgb(var(--color-brand-blue) / <alpha-value>)',
           gold: 'rgb(var(--color-brand-gold) / <alpha-value>)',
         },
         electric: {
+          50: '#EFF5FF',
+          100: '#DCE9FF',
+          200: '#BDD6FF',
+          300: '#8FBBFF',
           400: '#5B9DFF',
           500: '#2F7BFF',
           600: '#1D5FE8',
+          700: '#1849BC',
+          800: '#173F96',
+          900: '#163877',
         },
         blue: {
           500: 'rgb(var(--color-blue-500) / <alpha-value>)',
@@ -53,6 +69,8 @@ const config: Config = {
       boxShadow: {
         soft: 'var(--shadow-soft)',
         lifted: 'var(--shadow-lifted)',
+        card: 'var(--shadow-card)',
+        focus: '0 0 0 3px rgb(47 123 255 / 0.28)',
       },
       maxWidth: {
         content: 'var(--max-content)',

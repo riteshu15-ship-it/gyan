@@ -6,25 +6,26 @@ import { cn } from '@/lib/utils';
  * Button
  *
  * Variants : primary | secondary | ghost | danger
- * Sizes    : sm | md | lg
+ * Sizes    : sm | md | lg   (md and lg keep a 44px+ touch target)
  * Extras   : loading spinner, icons, full-width
  * ───────────────────────────────────────────── */
 
 const variantStyles = {
   primary:
-    'btn-3d bg-gradient-to-b from-electric-400 to-electric-600 text-white focus-visible:ring-electric-500/50',
+    'btn-3d bg-electric-600 text-white hover:bg-electric-700 active:bg-electric-800 focus-visible:ring-electric-500/50',
   secondary:
-    'border-2 border-electric-500/70 text-electric-600 dark:text-sky-200 bg-white/40 dark:bg-white/5 backdrop-blur hover:bg-electric-500/10 active:scale-[0.97] focus-visible:ring-electric-500/40',
+    'border border-slate-300 bg-white text-slate-800 shadow-sm hover:border-slate-400 hover:bg-slate-50 active:bg-slate-100 ' +
+    'dark:border-white/15 dark:bg-white/5 dark:text-slate-100 dark:hover:bg-white/10 focus-visible:ring-electric-500/40',
   ghost:
-    'bg-transparent text-slate-700 dark:text-slate-200 hover:bg-slate-900/5 dark:hover:bg-white/10 active:scale-[0.97]',
+    'bg-transparent text-slate-700 hover:bg-slate-900/5 active:bg-slate-900/10 dark:text-slate-200 dark:hover:bg-white/10 focus-visible:ring-electric-500/40',
   danger:
-    'bg-rose-500 text-white hover:bg-rose-600 active:scale-[0.97] focus-visible:ring-rose-500/40',
+    'bg-rose-500 text-white shadow-sm hover:bg-rose-600 active:bg-rose-700 focus-visible:ring-rose-500/40',
 } as const;
 
 const sizeStyles = {
-  sm: 'h-9 px-3.5 text-sm gap-1.5 rounded-xl',
-  md: 'h-11 px-5 text-sm gap-2 rounded-2xl',
-  lg: 'h-12 px-6 text-base gap-2.5 rounded-2xl',
+  sm: 'h-9 px-3.5 text-sm gap-1.5 rounded-lg',
+  md: 'h-11 px-5 text-sm gap-2 rounded-xl',
+  lg: 'h-12 px-6 text-base gap-2.5 rounded-xl',
 } as const;
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -58,12 +59,12 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={ref}
         disabled={isDisabled}
+        aria-busy={loading || undefined}
         className={cn(
-          // base
           'inline-flex items-center justify-center font-semibold',
-          'transition-all duration-150 ease-out',
+          'transition-colors duration-150 ease-out',
           'outline-none focus-visible:ring-2 focus-visible:ring-offset-2',
-          'focus-visible:ring-offset-slate-50 dark:focus-visible:ring-offset-navy-900',
+          'focus-visible:ring-offset-white dark:focus-visible:ring-offset-navy-900',
           'disabled:pointer-events-none disabled:opacity-50',
           'select-none whitespace-nowrap',
           variantStyles[variant],

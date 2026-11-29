@@ -15,7 +15,7 @@ export function AppLayout() {
           isGameScreen
             ? 'flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-4'
             : // extra bottom padding so content clears the floating bottom bar on phones
-              'flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-32 md:pb-10'
+              'flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 pt-6 pb-28 md:pb-10'
         }
       >
         <Outlet />

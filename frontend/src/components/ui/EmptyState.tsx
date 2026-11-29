@@ -25,11 +25,11 @@ export function EmptyState({
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center text-center p-8 rounded-2xl border border-dashed border-slate-300 dark:border-slate-700 bg-white/50 dark:bg-slate-900/40',
+        'flex flex-col items-center justify-center text-center p-8 rounded-2xl border border-dashed border-slate-300 bg-white dark:border-white/15 dark:bg-white/[0.03]',
         className
       )}
     >
-      <div className="w-14 h-14 rounded-2xl bg-brand-blue/10 dark:bg-brand-blue/20 flex items-center justify-center text-brand-blue mb-4">
+      <div className="w-14 h-14 rounded-2xl bg-electric-50 dark:bg-electric-500/20 flex items-center justify-center text-electric-600 dark:text-sky-300 mb-4">
         <Icon className="w-7 h-7" />
       </div>
 
@@ -38,7 +38,7 @@ export function EmptyState({
       </h3>
 
       {description && (
-        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400 max-w-sm">
+        <p className="mt-1 text-sm text-slate-600 dark:text-slate-400 max-w-sm">
           {description}
         </p>
       )}

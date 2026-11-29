@@ -75,7 +75,7 @@ export function AdminLayout({ mode = 'admin' }: { mode?: 'admin' | 'studio' }) {
         <div className="space-y-6">
           {/* Logo / Admin Header */}
           <div className="flex items-center gap-3 px-2">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-brand-blue to-blue-500 flex items-center justify-center text-white font-bold text-lg shadow-md">
+            <div className="w-10 h-10 rounded-xl bg-navy-900 dark:bg-electric-600 flex items-center justify-center text-white font-bold text-lg shadow-sm">
               G
             </div>
             <div>
@@ -105,7 +105,7 @@ export function AdminLayout({ mode = 'admin' }: { mode?: 'admin' | 'studio' }) {
                   to={item.path}
                   className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium transition-all ${
                     isActive
-                      ? 'bg-brand-blue text-white shadow-md shadow-brand-blue/20'
+                      ? 'bg-electric-50 text-electric-700 dark:bg-white/10 dark:text-white'
                       : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/60'
                   }`}
                 >

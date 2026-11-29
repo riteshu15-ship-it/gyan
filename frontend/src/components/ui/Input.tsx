@@ -1,4 +1,4 @@
-import { forwardRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { forwardRef, useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -22,22 +22,12 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
   (
-    {
-      label,
-      error,
-      helperText,
-      leftIcon,
-      rightIcon,
-      isPassword = false,
-      className,
-      id,
-      type,
-      ...props
-    },
+    { label, error, helperText, leftIcon, rightIcon, isPassword = false, className, id, type, required, ...props },
     ref,
   ) => {
     const [showPassword, setShowPassword] = useState(false);
-    const inputId = id ?? (label ? label.replace(/\s+/g, '-').toLowerCase() : undefined);
+    const autoId = useId();
+    const inputId = id ?? (label ? label.replace(/\s+/g, '-').toLowerCase() : autoId);
     const errorId = error ? `${inputId}-error` : undefined;
     const helperId = helperText ? `${inputId}-helper` : undefined;
 
@@ -45,21 +35,20 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 
     return (
       <div className="w-full space-y-1.5">
-        {/* Label */}
         {label && (
-          <label
-            htmlFor={inputId}
-            className="block text-sm font-medium text-slate-700 dark:text-slate-200"
-          >
+          <label htmlFor={inputId} className="block text-sm font-semibold text-slate-800 dark:text-slate-100">
             {label}
+            {required && (
+              <span className="ml-0.5 text-rose-500" aria-hidden="true">
+                *
+              </span>
+            )}
           </label>
         )}
 
-        {/* Input wrapper */}
         <div className="relative">
-          {/* Left icon */}
           {leftIcon && (
-            <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3 text-slate-700/50 dark:text-slate-200/50">
+            <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-500 dark:text-slate-400">
               {leftIcon}
             </span>
           )}
@@ -68,61 +57,52 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             ref={ref}
             id={inputId}
             type={resolvedType}
+            required={required}
             aria-invalid={!!error}
-            aria-describedby={
-              [errorId, helperId].filter(Boolean).join(' ') || undefined
-            }
+            aria-describedby={[errorId, helperId].filter(Boolean).join(' ') || undefined}
             className={cn(
-              'flex h-12 w-full rounded-2xl border bg-white/70 px-4 text-sm backdrop-blur',
-              'text-slate-800 placeholder:text-slate-500',
+              'flex h-11 w-full rounded-xl border bg-white px-3.5 text-sm text-slate-900 shadow-sm',
+              'placeholder:text-slate-500',
               'dark:bg-white/5 dark:text-slate-100 dark:placeholder:text-slate-400',
-              'transition-colors duration-150',
-              'outline-none focus:ring-2 focus:ring-brand-blue/40 focus:border-brand-blue',
+              'transition duration-150',
+              'outline-none focus:ring-4',
               error
-                ? 'border-rose-500 focus:ring-rose-500/40 focus:border-rose-500'
-                : 'border-slate-200 dark:border-slate-200/20',
+                ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20'
+                : 'border-slate-300 hover:border-slate-400 focus:border-electric-500 focus:ring-electric-500/20 dark:border-white/15 dark:hover:border-white/25',
               leftIcon && 'pl-10',
               (rightIcon || isPassword) && 'pr-10',
-              'disabled:cursor-not-allowed disabled:opacity-50',
+              'disabled:cursor-not-allowed disabled:opacity-60',
               className,
             )}
             {...props}
           />
 
-          {/* Right icon OR password toggle */}
           {isPassword ? (
             <button
               type="button"
               tabIndex={-1}
               onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-700/50 hover:text-slate-700 dark:text-slate-200/50 dark:hover:text-slate-200"
+              className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
             >
-              {showPassword ? (
-                <EyeOff className="h-4 w-4" />
-              ) : (
-                <Eye className="h-4 w-4" />
-              )}
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           ) : (
             rightIcon && (
-              <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3 text-slate-700/50 dark:text-slate-200/50">
+              <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-500 dark:text-slate-400">
                 {rightIcon}
               </span>
             )
           )}
         </div>
 
-        {/* Error message */}
         {error && (
-          <p id={errorId} role="alert" className="text-xs font-medium text-rose-500">
+          <p id={errorId} role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
             {error}
           </p>
         )}
-
-        {/* Helper text */}
         {!error && helperText && (
-          <p id={helperId} className="text-xs text-slate-700/60 dark:text-slate-200/60">
+          <p id={helperId} className="text-xs text-slate-600 dark:text-slate-400">
             {helperText}
           </p>
         )}

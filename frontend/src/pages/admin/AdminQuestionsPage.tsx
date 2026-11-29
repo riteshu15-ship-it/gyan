@@ -1,32 +1,44 @@
-import { useState, useEffect } from 'react';
-import { useForm } from 'react-hook-form';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Controller, useFieldArray, useForm } from 'react-hook-form';
+import { isCancel } from 'axios';
 import { toast } from 'sonner';
-import {
-  Plus,
-  Trash2,
-} from 'lucide-react';
+import { CheckCircle2, Eye, ImageIcon, Plus, Search, Trash2, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
-import { Modal } from '@/components/ui/Modal';
+import { Card } from '@/components/ui/Card';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/Input';
+import { Modal } from '@/components/ui/Modal';
+import { Pagination } from '@/components/ui/Pagination';
 import { Select } from '@/components/ui/Select';
-import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/Table';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/Table';
+import { Textarea } from '@/components/ui/Textarea';
 import { useAuth } from '@/hooks/useAuth';
+import { EDUCATION_LEVELS } from '@/lib/quiz';
+import { cn } from '@/lib/utils';
 import api from '@/config/api';
+
+/* ═════════════════════════════ Types & constants ═════════════════════════════ */
+
+type QuestionType = 'single_choice' | 'multiple_correct' | 'true_false' | 'image_question';
+type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
 
 interface QuestionItem {
   _id: string;
   text: string;
-  type: string;
-  difficulty: string;
+  type: QuestionType;
+  difficulty: Difficulty;
   educationLevel: string;
   points: number;
   timeLimit: number;
-  status: string;
+  status: 'draft' | 'published';
   correctAnswers?: string[];
+  explanation?: string;
+  image?: string;
   createdBy?: string;
   options: Array<{ id: string; text: string }>;
-  subjectId?: { name: string; code: string };
+  subjectId?: { name: string; code: string } | string;
 }
 
 interface SubjectOption {
@@ -35,302 +47,632 @@ interface SubjectOption {
   code: string;
 }
 
+interface ListMeta {
+  page: number;
+  totalPages: number;
+  total: number;
+}
+
+interface QuestionFormValues {
+  text: string;
+  type: QuestionType;
+  difficulty: Difficulty;
+  educationLevel: string;
+  subjectId: string;
+  status: 'published' | 'draft';
+  points: number;
+  timeLimit: number;
+  explanation: string;
+  image: string;
+  options: Array<{ text: string }>;
+  /** Indices (into `options`) of the correct answers */
+  correct: number[];
+}
+
+const PAGE_SIZE = 20;
+const MAX_OPTIONS = 6;
+const MIN_OPTIONS = 2;
+const FORM_ID = 'question-form';
+
+const TYPE_LABEL: Record<QuestionType, string> = {
+  single_choice: 'Single choice',
+  multiple_correct: 'Multiple correct',
+  true_false: 'True / False',
+  image_question: 'Image question',
+};
+
+const DIFFICULTY_BADGE: Record<Difficulty, 'success' | 'info' | 'warning' | 'error'> = {
+  easy: 'success',
+  medium: 'info',
+  hard: 'warning',
+  expert: 'error',
+};
+
+const letter = (i: number) => String.fromCharCode(65 + i);
+const blankOptions = (n = 4) => Array.from({ length: n }, () => ({ text: '' }));
+const isSingleAnswer = (t: QuestionType) => t !== 'multiple_correct';
+
+const DEFAULT_VALUES: QuestionFormValues = {
+  text: '',
+  type: 'single_choice',
+  difficulty: 'medium',
+  educationLevel: 'Class 10',
+  subjectId: '',
+  status: 'published',
+  points: 100,
+  timeLimit: 30,
+  explanation: '',
+  image: '',
+  options: blankOptions(),
+  correct: [0],
+};
+
+function errorMessage(err: unknown, fallback: string): string {
+  return (err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error?.message || fallback;
+}
+
+function subjectName(q: QuestionItem): string {
+  return typeof q.subjectId === 'object' && q.subjectId ? q.subjectId.name : '';
+}
+
+/* ═════════════════════════════ Page ═════════════════════════════ */
+
 export function AdminQuestionsPage() {
   const { user } = useAuth();
   const isModerator = user?.role === 'admin' || user?.role === 'superAdmin';
+
   const [questions, setQuestions] = useState<QuestionItem[]>([]);
+  const [meta, setMeta] = useState<ListMeta>({ page: 1, totalPages: 1, total: 0 });
   const [subjects, setSubjects] = useState<SubjectOption[]>([]);
-  const [onlyMine, setOnlyMine] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [refreshKey, setRefreshKey] = useState(0);
 
   // Filters
+  const [page, setPage] = useState(1);
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [filterLevel, setFilterLevel] = useState('all');
   const [filterDifficulty, setFilterDifficulty] = useState('all');
   const [filterType, setFilterType] = useState('all');
+  const [onlyMine, setOnlyMine] = useState(false);
 
-  // Create Modal
+  // Dialogs
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [viewing, setViewing] = useState<QuestionItem | null>(null);
+  const [deleting, setDeleting] = useState<QuestionItem | null>(null);
+  const [deleteBusy, setDeleteBusy] = useState(false);
 
-  // Form
-  const { register, handleSubmit, reset, watch, setValue, formState: { isSubmitting } } = useForm({
-    defaultValues: {
-      text: '',
-      type: 'single_choice',
-      difficulty: 'medium',
-      educationLevel: 'Class 10',
-      subjectId: '',
-      status: 'published',
-      points: 100,
-      timeLimit: 30,
-      explanation: '',
-      options: [
-        { id: 'A', text: '' },
-        { id: 'B', text: '' },
-        { id: 'C', text: '' },
-        { id: 'D', text: '' },
-      ],
-      correctAnswers: ['A'],
-    },
-  });
+  /* ── Data ── */
 
-  const selectedType = watch('type');
-  const correctAnswers = watch('correctAnswers') || [];
+  useEffect(() => {
+    const id = window.setTimeout(() => setDebouncedSearch(search.trim()), 350);
+    return () => window.clearTimeout(id);
+  }, [search]);
 
-  const fetchQuestions = async () => {
-    try {
-      setLoading(true);
-      const { data } = await api.get('/questions', {
+  useEffect(() => {
+    setPage(1);
+  }, [debouncedSearch, filterLevel, filterDifficulty, filterType, onlyMine]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setLoading(true);
+    api
+      .get('/questions', {
+        signal: controller.signal,
         params: {
+          search: debouncedSearch || undefined,
           educationLevel: filterLevel !== 'all' ? filterLevel : undefined,
           difficulty: filterDifficulty !== 'all' ? filterDifficulty : undefined,
           type: filterType !== 'all' ? filterType : undefined,
           mine: onlyMine ? 'true' : undefined,
-          limit: 50,
+          page,
+          limit: PAGE_SIZE,
         },
+      })
+      .then(({ data }) => {
+        setQuestions((data.data as QuestionItem[]) ?? []);
+        setMeta({
+          page: data.meta?.page ?? page,
+          totalPages: data.meta?.totalPages ?? 1,
+          total: data.meta?.total ?? (data.data?.length ?? 0),
+        });
+        setLoading(false);
+      })
+      .catch((err: unknown) => {
+        if (isCancel(err)) return; // superseded by a newer request
+        toast.error('Failed to load questions');
+        setLoading(false);
       });
-      setQuestions(data.data || []);
-    } catch (err: unknown) {
-      toast.error('Failed to load questions');
-    } finally {
-      setLoading(false);
-    }
-  };
+    return () => controller.abort();
+  }, [debouncedSearch, filterLevel, filterDifficulty, filterType, onlyMine, page, refreshKey]);
 
-  useEffect(() => {
-    fetchQuestions();
-  }, [filterLevel, filterDifficulty, filterType, onlyMine]);
-
-  // Subjects are required by the API; the form had no way to pick one before
   useEffect(() => {
     api
       .get('/categories/subjects')
-      .then(({ data }) => setSubjects(data.data || []))
+      .then(({ data }) => setSubjects((data.data as SubjectOption[]) ?? []))
       .catch(() => toast.error('Could not load subjects'));
   }, []);
 
-  const onCreateQuestionSubmit = async (formData: any) => {
-    try {
-      await api.post('/questions', {
-        ...formData,
-        points: Number(formData.points),
-        timeLimit: Number(formData.timeLimit),
-      });
+  const refresh = useCallback(() => setRefreshKey((k) => k + 1), []);
 
-      toast.success('Question added to Question Bank!');
-      setIsCreateOpen(false);
-      reset();
-      fetchQuestions();
-    } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { error?: { message?: string } } } })
-          ?.response?.data?.error?.message || 'Failed to create question.';
-      toast.error(msg);
-    }
-  };
+  const canDelete = useCallback((q: QuestionItem) => isModerator || q.createdBy === user?._id, [isModerator, user?._id]);
 
-  const handleDelete = async (id: string) => {
-    if (!confirm('Are you sure you want to delete this question?')) return;
+  const confirmDelete = async () => {
+    if (!deleting) return;
     try {
-      await api.delete(`/questions/${id}`);
+      setDeleteBusy(true);
+      await api.delete(`/questions/${deleting._id}`);
       toast.success('Question removed.');
-      fetchQuestions();
-    } catch (err: unknown) {
-      const msg =
-        (err as { response?: { data?: { error?: { message?: string } } } })
-          ?.response?.data?.error?.message || 'Cannot delete question.';
-      toast.error(msg);
+      setDeleting(null);
+      refresh();
+    } catch (err) {
+      toast.error(errorMessage(err, 'Cannot delete question.'));
+    } finally {
+      setDeleteBusy(false);
     }
   };
 
-  const toggleCorrectAnswer = (optionId: string) => {
-    if (selectedType === 'single_choice' || selectedType === 'true_false') {
-      setValue('correctAnswers', [optionId]);
-    } else {
-      if (correctAnswers.includes(optionId)) {
-        setValue(
-          'correctAnswers',
-          correctAnswers.filter((a) => a !== optionId)
-        );
-      } else {
-        setValue('correctAnswers', [...correctAnswers, optionId]);
-      }
-    }
+  const hasFilters = Boolean(debouncedSearch) || filterLevel !== 'all' || filterDifficulty !== 'all' || filterType !== 'all' || onlyMine;
+  const clearFilters = () => {
+    setSearch('');
+    setFilterLevel('all');
+    setFilterDifficulty('all');
+    setFilterType('all');
+    setOnlyMine(false);
   };
+
+  /* ── Render ── */
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
+      <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between dark:border-white/10">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold font-display text-slate-900 dark:text-white">
-            Question Bank
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
-            Curate quiz questions across difficulty tiers and educational categories. Teachers see their own questions plus the shared bank.
+          <p className="eyebrow">Content</p>
+          <h1 className="page-title mt-1">Question Bank</h1>
+          <p className="page-subtitle">
+            Curate questions across difficulty tiers and education levels. You see your own questions plus the shared bank.
           </p>
         </div>
-
-        <Button
-          onClick={() => setIsCreateOpen(true)}
-          leftIcon={<Plus className="w-4 h-4" />}
-          size="md"
-        >
-          Add New Question
+        <Button onClick={() => setIsCreateOpen(true)} leftIcon={<Plus className="h-4 w-4" />}>
+          Add question
         </Button>
-      </div>
+      </header>
 
-      {/* Filter Bar */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="w-44">
-          <Select
-            value={filterLevel}
-            onChange={(e) => setFilterLevel(e.target.value)}
-          >
-            <option value="all">All Categories</option>
-            <option value="Junior KG">Junior KG</option>
-            <option value="Senior KG">Senior KG</option>
-            {Array.from({ length: 12 }, (_, i) => (
-              <option key={i + 1} value={`Class ${i + 1}`}>
-                Class {i + 1}
+      {/* Filters */}
+      <Card className="space-y-4 p-4 sm:p-5">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="sm:col-span-2 lg:col-span-1">
+            <Input
+              aria-label="Search questions"
+              placeholder="Search question text…"
+              leftIcon={<Search className="h-4 w-4" />}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              type="search"
+            />
+          </div>
+          <Select aria-label="Education level" value={filterLevel} onChange={(e) => setFilterLevel(e.target.value)}>
+            <option value="all">All levels</option>
+            {EDUCATION_LEVELS.map((l) => (
+              <option key={l} value={l}>
+                {l}
               </option>
             ))}
-            <option value="Undergraduate">Undergraduate</option>
-            <option value="Postgraduate">Postgraduate</option>
-            <option value="PhD">PhD</option>
           </Select>
-        </div>
-
-        <div className="w-40">
-          <Select
-            value={filterDifficulty}
-            onChange={(e) => setFilterDifficulty(e.target.value)}
-          >
-            <option value="all">All Difficulties</option>
+          <Select aria-label="Difficulty" value={filterDifficulty} onChange={(e) => setFilterDifficulty(e.target.value)}>
+            <option value="all">All difficulties</option>
             <option value="easy">Easy</option>
             <option value="medium">Medium</option>
             <option value="hard">Hard</option>
             <option value="expert">Expert</option>
           </Select>
-        </div>
-
-        <div className="w-44">
-          <Select
-            value={filterType}
-            onChange={(e) => setFilterType(e.target.value)}
-          >
-            <option value="all">All Question Types</option>
-            <option value="single_choice">Single Choice</option>
-            <option value="multiple_correct">Multiple Correct</option>
-            <option value="true_false">True / False</option>
-            <option value="image_question">Image Question</option>
+          <Select aria-label="Question type" value={filterType} onChange={(e) => setFilterType(e.target.value)}>
+            <option value="all">All types</option>
+            {(Object.keys(TYPE_LABEL) as QuestionType[]).map((t) => (
+              <option key={t} value={t}>
+                {TYPE_LABEL[t]}
+              </option>
+            ))}
           </Select>
         </div>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200">
+            <input
+              type="checkbox"
+              checked={onlyMine}
+              onChange={(e) => setOnlyMine(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 text-electric-600 focus:ring-electric-500"
+            />
+            Only my questions
+          </label>
+          <div className="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-400">
+            <span aria-live="polite">{loading ? 'Loading…' : `${meta.total} question${meta.total === 1 ? '' : 's'}`}</span>
+            {hasFilters && (
+              <Button size="sm" variant="ghost" onClick={clearFilters} leftIcon={<X className="h-3.5 w-3.5" />}>
+                Clear filters
+              </Button>
+            )}
+          </div>
+        </div>
+      </Card>
 
-        <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-300">
-          <input
-            type="checkbox"
-            checked={onlyMine}
-            onChange={(e) => setOnlyMine(e.target.checked)}
-            className="h-4 w-4 rounded border-slate-300"
-          />
-          Only my questions
-        </label>
-      </div>
+      {/* List */}
+      {loading ? (
+        <div className="space-y-3" aria-busy="true">
+          {Array.from({ length: 5 }, (_, i) => (
+            <Skeleton key={i} variant="rectangular" height={64} />
+          ))}
+        </div>
+      ) : questions.length === 0 ? (
+        <EmptyState
+          title={hasFilters ? 'No questions match your filters' : 'Your question bank is empty'}
+          description={hasFilters ? 'Try a different search or clear the filters.' : 'Add your first question to start building quizzes.'}
+          actionLabel={hasFilters ? 'Clear filters' : 'Add question'}
+          onAction={hasFilters ? clearFilters : () => setIsCreateOpen(true)}
+        />
+      ) : (
+        <>
+          {/* Desktop table */}
+          <div className="hidden md:block">
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Question</TableHead>
+                  <TableHead>Level</TableHead>
+                  <TableHead>Difficulty</TableHead>
+                  <TableHead>Type</TableHead>
+                  <TableHead>Answer</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {questions.map((q) => (
+                  <TableRow key={q._id}>
+                    <TableCell className="min-w-[280px] max-w-md">
+                      <button
+                        type="button"
+                        onClick={() => setViewing(q)}
+                        title={q.text}
+                        className="block w-full break-words text-left font-semibold leading-snug text-slate-900 hover:text-electric-700 dark:text-white dark:hover:text-sky-300"
+                      >
+                        <span className="line-clamp-2">{q.text}</span>
+                      </button>
+                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        {[subjectName(q), `${q.points} pts`, `${q.timeLimit}s`].filter(Boolean).join(' · ')}
+                        {q.status === 'draft' && ' · Draft'}
+                      </p>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="info" size="sm">
+                        {q.educationLevel}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant={DIFFICULTY_BADGE[q.difficulty] ?? 'default'} size="sm" className="capitalize">
+                        {q.difficulty}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-xs text-slate-600 dark:text-slate-300">{TYPE_LABEL[q.type] ?? q.type}</TableCell>
+                    <TableCell className="whitespace-nowrap text-xs font-bold text-emerald-700 dark:text-emerald-400">
+                      {q.correctAnswers?.join(', ') || <span className="font-medium text-slate-500">Hidden</span>}
+                    </TableCell>
+                    <TableCell>
+                      <div className="flex items-center justify-end gap-1">
+                        <Button size="sm" variant="ghost" onClick={() => setViewing(q)} aria-label="View full question" className="px-2">
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                        {canDelete(q) ? (
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => setDeleting(q)}
+                            aria-label="Delete question"
+                            className="px-2 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        ) : (
+                          <span className="px-2 text-[11px] text-slate-500">Shared</span>
+                        )}
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
 
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Question</TableHead>
-            <TableHead>Category</TableHead>
-            <TableHead>Difficulty</TableHead>
-            <TableHead>Type</TableHead>
-            <TableHead>Correct Answer</TableHead>
-            <TableHead>Actions</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {loading ? (
-            <TableRow>
-              <TableCell colSpan={6} className="text-center py-8 text-slate-600 dark:text-slate-400">
-                Loading question bank...
-              </TableCell>
-            </TableRow>
-          ) : questions.length === 0 ? (
-            <TableRow>
-              <TableCell colSpan={6} className="text-center py-8 text-slate-600 dark:text-slate-400">
-                No questions found. Click "Add Question" to curate questions.
-              </TableCell>
-            </TableRow>
-          ) : (
-            questions.map((q) => (
-            <TableRow key={q._id}>
-              <TableCell className="max-w-xs truncate font-medium text-slate-900 dark:text-white">
-                {q.text}
-              </TableCell>
-              <TableCell>
-                <Badge variant="info" size="sm">
-                  {q.educationLevel}
-                </Badge>
-              </TableCell>
-              <TableCell>
-                <Badge
-                  variant={
-                    q.difficulty === 'easy'
-                      ? 'success'
-                      : q.difficulty === 'medium'
-                      ? 'info'
-                      : q.difficulty === 'hard'
-                      ? 'warning'
-                      : 'default'
-                  }
-                  size="sm"
-                  className="capitalize"
-                >
-                  {q.difficulty}
-                </Badge>
-              </TableCell>
-              <TableCell className="text-xs text-slate-500 capitalize">
-                {q.type.replace('_', ' ')}
-              </TableCell>
-              <TableCell className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                {q.correctAnswers?.join(', ') || 'Protected'}
-              </TableCell>
-              <TableCell>
-                {(isModerator || q.createdBy === user?._id) ? (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => handleDelete(q._id)}
-                    className="text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 p-1.5"
-                    aria-label="Delete question"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                ) : (
-                  <span className="text-[11px] text-slate-500">Shared</span>
-                )}
-              </TableCell>
-            </TableRow>
-          )))}
-        </TableBody>
-      </Table>
+          {/* Mobile cards */}
+          <ul className="space-y-3 md:hidden">
+            {questions.map((q) => (
+              <li key={q._id}>
+                <Card className="space-y-3 p-4">
+                  <button type="button" onClick={() => setViewing(q)} className="block w-full break-words text-left font-semibold leading-snug text-slate-900 dark:text-white">
+                    <span className="line-clamp-3">{q.text}</span>
+                  </button>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge variant="info" size="sm">{q.educationLevel}</Badge>
+                    <Badge variant={DIFFICULTY_BADGE[q.difficulty] ?? 'default'} size="sm" className="capitalize">{q.difficulty}</Badge>
+                    <Badge size="sm">{TYPE_LABEL[q.type] ?? q.type}</Badge>
+                    {q.status === 'draft' && <Badge variant="warning" size="sm">Draft</Badge>}
+                  </div>
+                  <div className="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-white/10">
+                    <span className="text-xs text-slate-500 dark:text-slate-400">{q.points} pts · {q.timeLimit}s</span>
+                    <div className="flex gap-1">
+                      <Button size="sm" variant="secondary" onClick={() => setViewing(q)} leftIcon={<Eye className="h-3.5 w-3.5" />}>View</Button>
+                      {canDelete(q) && (
+                        <Button size="sm" variant="ghost" onClick={() => setDeleting(q)} aria-label="Delete question" className="px-2 text-rose-600 dark:text-rose-400">
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </Card>
+              </li>
+            ))}
+          </ul>
 
-      {/* ── CREATE QUESTION MODAL ────────────────────────────────── */}
-      <Modal
-        isOpen={isCreateOpen}
+          <Pagination currentPage={meta.page} totalPages={meta.totalPages} onPageChange={setPage} />
+        </>
+      )}
+
+      <QuestionFormModal
+        open={isCreateOpen}
+        subjects={subjects}
         onClose={() => setIsCreateOpen(false)}
-        title="Add Question to Bank"
-        description="Craft questions with answers, points, and timers."
+        onCreated={() => {
+          setIsCreateOpen(false);
+          setPage(1);
+          refresh();
+        }}
+      />
+
+      <QuestionDetailModal question={viewing} onClose={() => setViewing(null)} />
+
+      <Modal
+        open={deleting !== null}
+        onClose={() => setDeleting(null)}
+        title="Delete this question?"
+        description="This cannot be undone. Quizzes that already use it keep working."
+        size="sm"
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="secondary" onClick={() => setDeleting(null)}>
+              Cancel
+            </Button>
+            <Button variant="danger" loading={deleteBusy} onClick={confirmDelete}>
+              Delete
+            </Button>
+          </div>
+        }
       >
-        <form onSubmit={handleSubmit(onCreateQuestionSubmit)} className="space-y-4 pt-2">
-          <Input
-            label="Question Text"
-            placeholder="e.g. Which planetary body has the highest surface temperature?"
+        <p className="line-clamp-4 break-words rounded-xl bg-slate-50 p-3 text-sm text-slate-800 dark:bg-white/5 dark:text-slate-200">{deleting?.text}</p>
+      </Modal>
+    </div>
+  );
+}
+
+/* ═════════════════════════════ Detail (full content) ═════════════════════════════ */
+
+function QuestionDetailModal({ question, onClose }: { question: QuestionItem | null; onClose: () => void }) {
+  const q = question;
+  return (
+    <Modal open={q !== null} onClose={onClose} title="Question details" size="lg" footer={<div className="flex justify-end"><Button variant="secondary" onClick={onClose}>Close</Button></div>}>
+      {q && (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Badge variant="info">{q.educationLevel}</Badge>
+            <Badge variant={DIFFICULTY_BADGE[q.difficulty] ?? 'default'} className="capitalize">{q.difficulty}</Badge>
+            <Badge>{TYPE_LABEL[q.type] ?? q.type}</Badge>
+            {subjectName(q) && <Badge>{subjectName(q)}</Badge>}
+            <Badge>{q.points} pts</Badge>
+            <Badge>{q.timeLimit}s</Badge>
+            {q.status === 'draft' && <Badge variant="warning">Draft</Badge>}
+          </div>
+
+          <p className="whitespace-pre-wrap break-words text-lg font-semibold leading-relaxed text-slate-900 dark:text-white" lang="hi">
+            {q.text}
+          </p>
+
+          {q.image && <img src={q.image} alt="" className="max-h-64 w-full rounded-xl border border-slate-200 object-contain dark:border-white/10" />}
+
+          <ul className="space-y-2" aria-label="Options">
+            {q.options.map((o) => {
+              const known = Array.isArray(q.correctAnswers);
+              const correct = known && q.correctAnswers!.includes(o.id);
+              return (
+                <li
+                  key={o.id}
+                  className={cn(
+                    'flex items-start gap-3 rounded-xl border px-3.5 py-3 text-sm',
+                    correct
+                      ? 'border-emerald-500/60 bg-emerald-50 dark:bg-emerald-500/10'
+                      : 'border-slate-200 bg-white dark:border-white/10 dark:bg-white/5'
+                  )}
+                >
+                  <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-lg text-xs font-extrabold', correct ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200')}>
+                    {o.id}
+                  </span>
+                  <span className="min-w-0 flex-1 break-words pt-0.5 text-slate-900 dark:text-slate-100" lang="hi">{o.text}</span>
+                  {correct && <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-label="Correct answer" />}
+                </li>
+              );
+            })}
+          </ul>
+
+          {q.explanation && (
+            <div className="rounded-xl bg-electric-50 p-4 text-sm text-slate-800 dark:bg-electric-500/10 dark:text-slate-200">
+              <p className="mb-1 text-xs font-bold uppercase tracking-wide text-electric-700 dark:text-sky-300">Explanation</p>
+              <p className="whitespace-pre-wrap break-words" lang="hi">{q.explanation}</p>
+            </div>
+          )}
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+/* ═════════════════════════════ Create form ═════════════════════════════ */
+
+function QuestionFormModal({
+  open,
+  subjects,
+  onClose,
+  onCreated,
+}: {
+  open: boolean;
+  subjects: SubjectOption[];
+  onClose: () => void;
+  onCreated: () => void;
+}) {
+  const {
+    register,
+    control,
+    handleSubmit,
+    reset,
+    watch,
+    setValue,
+    getValues,
+    formState: { errors, isSubmitting },
+  } = useForm<QuestionFormValues>({ defaultValues: DEFAULT_VALUES, mode: 'onTouched' });
+
+  const { fields, append, remove, replace } = useFieldArray({ control, name: 'options' });
+  const [answerError, setAnswerError] = useState<string | null>(null);
+
+  const type = watch('type');
+  const correct = watch('correct');
+  const isTrueFalse = type === 'true_false';
+  const isImage = type === 'image_question';
+
+  // Fresh form every time the dialog opens
+  useEffect(() => {
+    if (open) {
+      reset(DEFAULT_VALUES);
+      setAnswerError(null);
+    }
+  }, [open, reset]);
+
+  const onTypeChange = (next: QuestionType) => {
+    setAnswerError(null);
+    if (next === 'true_false') {
+      replace([{ text: 'True' }, { text: 'False' }]);
+      setValue('correct', [0]);
+      return;
+    }
+    // Leaving True/False → back to four blank options
+    if (getValues('options').length === 2 && getValues('options')[0]?.text === 'True') {
+      replace(blankOptions());
+      setValue('correct', [0]);
+      return;
+    }
+    // Single-answer types keep at most one correct answer
+    if (isSingleAnswer(next)) setValue('correct', getValues('correct').slice(0, 1));
+  };
+
+  const toggleCorrect = (index: number) => {
+    setAnswerError(null);
+    const current = getValues('correct');
+    if (isSingleAnswer(getValues('type'))) {
+      setValue('correct', [index]);
+    } else {
+      setValue('correct', current.includes(index) ? current.filter((i) => i !== index) : [...current, index].sort((a, b) => a - b));
+    }
+  };
+
+  const removeOption = (index: number) => {
+    remove(index);
+    // Re-map correct indices after deletion
+    setValue(
+      'correct',
+      getValues('correct')
+        .filter((i) => i !== index)
+        .map((i) => (i > index ? i - 1 : i))
+    );
+  };
+
+  const onSubmit = async (v: QuestionFormValues) => {
+    const picked = v.correct.filter((i) => i < v.options.length);
+    if (picked.length === 0) {
+      setAnswerError('Select the correct answer by clicking its letter.');
+      return;
+    }
+
+    try {
+      await api.post('/questions', {
+        text: v.text.trim(),
+        type: v.type,
+        options: v.options.map((o, i) => ({ id: letter(i), text: o.text.trim() })),
+        correctAnswers: picked.map(letter),
+        explanation: v.explanation.trim() || undefined,
+        image: v.type === 'image_question' ? v.image.trim() : undefined,
+        subjectId: v.subjectId,
+        difficulty: v.difficulty,
+        educationLevel: v.educationLevel,
+        status: v.status,
+        points: Number(v.points),
+        timeLimit: Number(v.timeLimit),
+      });
+      toast.success('Question added to the bank.');
+      onCreated();
+    } catch (err) {
+      toast.error(errorMessage(err, 'Failed to create question.'));
+    }
+  };
+
+  const textLength = watch('text')?.length ?? 0;
+  const optionHint = useMemo(
+    () => (isTrueFalse ? 'Choose whether “True” or “False” is the correct answer.' : isSingleAnswer(type) ? 'Click a letter to mark the one correct answer.' : 'Click letters to mark every correct answer.'),
+    [isTrueFalse, type]
+  );
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      size="lg"
+      title="Add question"
+      description="Write the question, set the answers, then save it to the bank."
+      footer={
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="secondary" onClick={onClose} disabled={isSubmitting}>
+            Cancel
+          </Button>
+          <Button type="submit" form={FORM_ID} loading={isSubmitting}>
+            Save question
+          </Button>
+        </div>
+      }
+    >
+      <form id={FORM_ID} onSubmit={handleSubmit(onSubmit)} noValidate className="space-y-6">
+        {/* ── Question ── */}
+        <section className="space-y-4" aria-labelledby="sec-question">
+          <h3 id="sec-question" className="eyebrow">Question</h3>
+          <Textarea
+            label="Question text"
             required
-            {...register('text', { required: true, minLength: 3 })}
+            rows={3}
+            placeholder="e.g. Which planet has the highest surface temperature?"
+            helperText={`${textLength}/1000`}
+            error={errors.text?.message}
+            maxLength={1000}
+            {...register('text', {
+              required: 'Enter the question.',
+              validate: (t) => t.trim().length >= 3 || 'Question must be at least 3 characters.',
+            })}
           />
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <Select label="Subject" required {...register('subjectId', { required: true })}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Select
+              label="Question type"
+              {...register('type', { onChange: (e) => onTypeChange(e.target.value as QuestionType) })}
+            >
+              {(Object.keys(TYPE_LABEL) as QuestionType[]).map((t) => (
+                <option key={t} value={t}>
+                  {TYPE_LABEL[t]}
+                </option>
+              ))}
+            </Select>
+            <Select label="Subject" required error={errors.subjectId?.message} {...register('subjectId', { required: 'Choose a subject.' })}>
               <option value="">Select subject…</option>
               {subjects.map((s) => (
                 <option key={s._id} value={s._id}>
@@ -338,112 +680,157 @@ export function AdminQuestionsPage() {
                 </option>
               ))}
             </Select>
-
-            <Select label="Visibility" {...register('status')}>
-              <option value="published">Published (usable everywhere)</option>
-              <option value="draft">Draft (only in my quizzes)</option>
-            </Select>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <Select label="Question Type" {...register('type')}>
-              <option value="single_choice">Single Choice</option>
-              <option value="multiple_correct">Multiple Correct</option>
-              <option value="true_false">True / False</option>
-              <option value="image_question">Image Question</option>
-            </Select>
+          {isImage && (
+            <Input
+              label="Image URL"
+              required
+              type="url"
+              inputMode="url"
+              leftIcon={<ImageIcon className="h-4 w-4" />}
+              placeholder="https://…/picture.png"
+              helperText="Link to the picture students will see with the question."
+              error={errors.image?.message}
+              {...register('image', {
+                validate: (u) => !isImage || /^https?:\/\/\S+$/i.test(u.trim()) || 'Enter a valid image link starting with http(s)://',
+              })}
+            />
+          )}
+        </section>
 
-            <Select label="Category" {...register('educationLevel')}>
-              <option value="Junior KG">Junior KG</option>
-              <option value="Senior KG">Senior KG</option>
-              {Array.from({ length: 12 }, (_, i) => (
-                <option key={i + 1} value={`Class ${i + 1}`}>
-                  Class {i + 1}
+        {/* ── Answers ── */}
+        <section className="space-y-3" aria-labelledby="sec-answers">
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <h3 id="sec-answers" className="eyebrow">Answer options</h3>
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{optionHint}</p>
+            </div>
+            {!isTrueFalse && fields.length < MAX_OPTIONS && (
+              <Button size="sm" variant="secondary" leftIcon={<Plus className="h-3.5 w-3.5" />} onClick={() => append({ text: '' })}>
+                Add option
+              </Button>
+            )}
+          </div>
+
+          <ul className="space-y-2.5" role={isSingleAnswer(type) ? 'radiogroup' : 'group'} aria-label="Answer options">
+            {fields.map((field, index) => {
+              const isCorrect = correct.includes(index);
+              const optError = errors.options?.[index]?.text?.message;
+              return (
+                <li key={field.id}>
+                  <div className="flex items-start gap-2.5">
+                    <button
+                      type="button"
+                      role={isSingleAnswer(type) ? 'radio' : 'checkbox'}
+                      aria-checked={isCorrect}
+                      aria-label={`Option ${letter(index)}${isCorrect ? ', correct answer' : ''}`}
+                      onClick={() => toggleCorrect(index)}
+                      className={cn(
+                        'mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 text-sm font-extrabold transition',
+                        isCorrect
+                          ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
+                          : 'border-slate-300 bg-white text-slate-700 hover:border-emerald-500 hover:text-emerald-700 dark:border-white/15 dark:bg-white/5 dark:text-slate-200'
+                      )}
+                    >
+                      {isCorrect ? <CheckCircle2 className="h-5 w-5" aria-hidden /> : letter(index)}
+                    </button>
+                    <div className="min-w-0 flex-1">
+                      <Controller
+                        control={control}
+                        name={`options.${index}.text` as const}
+                        rules={{ validate: (t) => t.trim().length > 0 || `Option ${letter(index)} is empty.` }}
+                        render={({ field: f }) => (
+                          <Input
+                            aria-label={`Option ${letter(index)} text`}
+                            placeholder={`Option ${letter(index)}`}
+                            readOnly={isTrueFalse}
+                            error={optError}
+                            className={cn(isCorrect && 'border-emerald-500/70')}
+                            {...f}
+                          />
+                        )}
+                      />
+                    </div>
+                    {!isTrueFalse && fields.length > MIN_OPTIONS && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label={`Remove option ${letter(index)}`}
+                        onClick={() => removeOption(index)}
+                        className="mt-0.5 h-10 px-2.5 text-slate-500 hover:text-rose-600"
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          {answerError && (
+            <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
+              {answerError}
+            </p>
+          )}
+        </section>
+
+        {/* ── Settings ── */}
+        <section className="space-y-4" aria-labelledby="sec-settings">
+          <h3 id="sec-settings" className="eyebrow">Settings</h3>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <Select label="Level" {...register('educationLevel')}>
+              {EDUCATION_LEVELS.map((l) => (
+                <option key={l} value={l}>
+                  {l}
                 </option>
               ))}
-              <option value="Undergraduate">Undergraduate</option>
-              <option value="Postgraduate">Postgraduate</option>
-              <option value="PhD">PhD</option>
             </Select>
-
             <Select label="Difficulty" {...register('difficulty')}>
               <option value="easy">Easy</option>
               <option value="medium">Medium</option>
               <option value="hard">Hard</option>
               <option value="expert">Expert</option>
             </Select>
+            <Select label="Visibility" {...register('status')}>
+              <option value="published">Published</option>
+              <option value="draft">Draft (only me)</option>
+            </Select>
           </div>
-
-          {/* Options Section */}
-          <div className="space-y-2 pt-1">
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-              Options & Correct Answer Selection (Click letter to toggle correct)
-            </label>
-
-            {['A', 'B', 'C', 'D'].map((optId, idx) => {
-              const isCorrect = correctAnswers.includes(optId);
-
-              return (
-                <div key={optId} className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => toggleCorrectAnswer(optId)}
-                    className={`w-8 h-9 rounded-xl font-bold text-xs flex items-center justify-center border transition-all ${
-                      isCorrect
-                        ? 'bg-emerald-500 border-emerald-500 text-white shadow-sm ring-2 ring-emerald-500/20'
-                        : 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300'
-                    }`}
-                    title="Toggle correct answer"
-                  >
-                    {optId}
-                  </button>
-                  <input
-                    type="text"
-                    placeholder={`Option ${optId} text...`}
-                    required
-                    {...register(`options.${idx}.text` as any, { required: true })}
-                    className="flex-1 h-9 px-3 rounded-xl border border-slate-200 dark:border-slate-800 glass text-xs focus:outline-none focus:ring-1 focus:ring-brand-blue"
-                  />
-                </div>
-              );
-            })}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="grid gap-4 sm:grid-cols-2">
             <Input
               label="Points"
               type="number"
-              defaultValue={100}
-              {...register('points')}
+              inputMode="numeric"
+              min={10}
+              max={1000}
+              error={errors.points?.message}
+              {...register('points', {
+                valueAsNumber: true,
+                validate: (n) => (Number.isInteger(n) && n >= 10 && n <= 1000) || 'Enter a whole number from 10 to 1000.',
+              })}
             />
             <Input
-              label="Time Limit (Seconds)"
+              label="Time limit (seconds)"
               type="number"
-              defaultValue={30}
-              {...register('timeLimit')}
+              inputMode="numeric"
+              min={5}
+              max={300}
+              error={errors.timeLimit?.message}
+              {...register('timeLimit', {
+                valueAsNumber: true,
+                validate: (n) => (Number.isInteger(n) && n >= 5 && n <= 300) || 'Enter 5 to 300 seconds.',
+              })}
             />
           </div>
-
-          <Input
-            label="Post-Question Explanation"
-            placeholder="Explains why this answer is correct after the timer expires..."
+          <Textarea
+            label="Explanation (optional)"
+            rows={2}
+            placeholder="Shown to students after they answer, to explain the correct answer."
             {...register('explanation')}
           />
-
-          <div className="pt-4 flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => setIsCreateOpen(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" loading={isSubmitting}>
-              Save Question
-            </Button>
-          </div>
-        </form>
-      </Modal>
-    </div>
+        </section>
+      </form>
+    </Modal>
   );
 }
