@@ -1,0 +1,86 @@
+import { z } from 'zod';
+
+/**
+ * Zod schema for environment variable validation.
+ * Fails fast at startup with clear error messages if any required vars are missing.
+ */
+const envSchema = z
+  .object({
+  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  PORT: z.coerce.number().int().positive().default(5000),
+
+  // MongoDB
+  MONGODB_URI: z.string().min(1, 'MONGODB_URI is required'),
+
+  // JWT
+  JWT_ACCESS_SECRET: z.string().min(32, 'JWT_ACCESS_SECRET must be at least 32 characters'),
+  JWT_REFRESH_SECRET: z.string().min(32, 'JWT_REFRESH_SECRET must be at least 32 characters'),
+  JWT_ACCESS_EXPIRES_IN: z.string().default('15m'),
+  JWT_REFRESH_EXPIRES_IN: z.string().default('7d'),
+
+  // CORS (comma-separated allowed origins for web & Capacitor mobile apps)
+  CORS_ORIGIN: z
+    .string()
+    .default('http://localhost:5173,https://localhost,http://localhost,capacitor://localhost'),
+
+  // Frontend
+  FRONTEND_URL: z.string().url().default('http://localhost:5173'),
+
+  // Cloudinary
+  CLOUDINARY_CLOUD_NAME: z.string().min(1, 'CLOUDINARY_CLOUD_NAME is required'),
+  CLOUDINARY_API_KEY: z.string().min(1, 'CLOUDINARY_API_KEY is required'),
+  CLOUDINARY_API_SECRET: z.string().min(1, 'CLOUDINARY_API_SECRET is required'),
+
+  // Email (EmailJS REST API — https://www.emailjs.com/docs/rest-api/send/)
+  // Optional in dev/test (emails are logged instead of sent); required in production.
+  EMAILJS_SERVICE_ID: z.string().optional(),
+  EMAILJS_TEMPLATE_ID: z.string().optional(),
+  EMAILJS_PUBLIC_KEY: z.string().optional(),
+  EMAILJS_PRIVATE_KEY: z.string().optional(),
+  EMAIL_FROM_NAME: z.string().default('GYAN-26'),
+
+  // Seed
+  SEED_ADMIN_EMAIL: z.string().email().optional(),
+  SEED_ADMIN_PASSWORD: z.string().optional(),
+  })
+  .superRefine((cfg, ctx) => {
+    if (cfg.NODE_ENV !== 'production') return;
+    for (const key of [
+      'EMAILJS_SERVICE_ID',
+      'EMAILJS_TEMPLATE_ID',
+      'EMAILJS_PUBLIC_KEY',
+      'EMAILJS_PRIVATE_KEY',
+    ] as const) {
+      if (!cfg[key]) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [key],
+          message: `${key} is required in production (EmailJS)`,
+        });
+      }
+    }
+  });
+
+export type Env = z.infer<typeof envSchema>;
+
+/**
+ * Parse and validate environment variables.
+ * Throws a descriptive error on failure so the app never starts misconfigured.
+ */
+function validateEnv(): Env {
+  const result = envSchema.safeParse(process.env);
+
+  if (!result.success) {
+    const formatted = result.error.issues
+      .map((issue) => `  ✗ ${issue.path.join('.')}: ${issue.message}`)
+      .join('\n');
+
+    console.error('❌ Environment validation failed:\n' + formatted);
+    process.exit(1);
+  }
+
+  return result.data;
+}
+
+/** Validated, typed environment variables */
+export const env = validateEnv();
