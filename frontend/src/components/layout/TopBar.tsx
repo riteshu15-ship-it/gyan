@@ -18,8 +18,8 @@ const links = [
 ];
 
 /**
- * Full-width sticky top bar. On phones only the brand + actions show
- * (primary navigation moves to the bottom bar).
+ * Floating transparent glass top bar. On phones only the brand + actions show
+ * (primary navigation moves to the floating bottom bar).
  */
 export function TopBar() {
   const { user, logout } = useAuth();
@@ -37,19 +37,19 @@ export function TopBar() {
   };
 
   const iconBtn =
-    'relative grid h-11 w-11 place-items-center rounded-xl text-slate-600 dark:text-slate-300 ' +
-    'hover:bg-slate-900/5 hover:text-slate-900 dark:hover:bg-white/10 dark:hover:text-white transition-colors outline-none ' +
+    'relative grid h-11 w-11 place-items-center rounded-full text-slate-700 dark:text-slate-200 ' +
+    'hover:bg-slate-900/5 dark:hover:bg-white/10 transition-colors outline-none ' +
     'focus-visible:ring-2 focus-visible:ring-electric-500/60';
 
   return (
-    <header className="sticky top-[env(safe-area-inset-top)] z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-xl dark:border-white/10 dark:bg-[#0a1020]/85">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-        <Link to="/dashboard" className="flex items-center gap-2.5 rounded-xl pr-2 outline-none focus-visible:ring-2 focus-visible:ring-electric-500/60">
-          <span className="grid h-9 w-9 place-items-center rounded-xl bg-navy-900 font-display text-base font-extrabold text-white shadow-sm dark:bg-electric-600">
+    <header className="sticky top-[env(safe-area-inset-top)] z-40 px-3 pt-3 sm:px-6">
+      <div className="glass-nav mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 rounded-full pl-3 pr-2">
+        <Link to="/dashboard" className="flex items-center gap-2.5 rounded-full pr-2 outline-none focus-visible:ring-2 focus-visible:ring-electric-500/60">
+          <span className="grid h-10 w-10 place-items-center rounded-2xl bg-gradient-to-br from-electric-400 to-electric-600 font-display text-lg font-extrabold text-white shadow-md">
             G
           </span>
           <span className="font-display text-lg font-extrabold tracking-tight text-navy-900 dark:text-white">
-            GYAN<span className="text-electric-600 dark:text-electric-400">-26</span>
+            GYAN<span className="text-electric-500">-26</span>
           </span>
         </Link>
 
@@ -60,10 +60,10 @@ export function TopBar() {
               to={l.to}
               className={({ isActive }) =>
                 cn(
-                  'rounded-lg px-3.5 py-2 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-electric-500/60',
+                  'rounded-full px-4 py-2 text-sm font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-electric-500/60',
                   isActive
-                    ? 'bg-electric-50 text-electric-700 dark:bg-white/10 dark:text-white'
-                    : 'text-slate-600 hover:bg-slate-900/5 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white'
+                    ? 'bg-electric-500 text-white shadow'
+                    : 'text-slate-700 dark:text-slate-200 hover:bg-slate-900/5 dark:hover:bg-white/10'
                 )
               }
             >
@@ -80,7 +80,7 @@ export function TopBar() {
           <Link to="/notifications" className={iconBtn} aria-label={unread > 0 ? `Notifications, ${unread} unread` : 'Notifications'}>
             <Bell className="h-5 w-5" />
             {unread > 0 && (
-              <span className="absolute right-1 top-1 grid h-5 min-w-[20px] place-items-center rounded-full bg-rose-500 px-1 text-[11px] font-bold leading-none text-white ring-2 ring-white dark:ring-[#0a1020]">
+              <span className="absolute right-1 top-1 grid h-5 min-w-[20px] place-items-center rounded-full bg-rose-500 px-1 text-[11px] font-bold leading-none text-white ring-2 ring-white dark:ring-navy-900">
                 {unread > 99 ? '99+' : unread}
               </span>
             )}
@@ -101,7 +101,7 @@ export function TopBar() {
                 <DropdownMenu.Content
                   align="end"
                   sideOffset={10}
-                  className="glass-nav z-50 w-64 rounded-2xl p-2 text-sm"
+                  className="glass-nav z-50 w-60 rounded-3xl p-2 text-sm"
                 >
                   <div className="px-3 py-2">
                     <p className="truncate font-semibold text-slate-900 dark:text-white">{user.name}</p>
@@ -120,7 +120,7 @@ export function TopBar() {
                     ...(isAdmin ? [{ to: '/admin', label: 'Admin Panel', Icon: Shield }] : []),
                   ].map(({ to, label, Icon }) => (
                     <DropdownMenu.Item key={to} asChild>
-                      <Link to={to} className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl px-3 text-slate-800 outline-none data-[highlighted]:bg-electric-50 dark:text-slate-100 dark:data-[highlighted]:bg-white/10">
+                      <Link to={to} className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-2xl px-3 text-slate-800 outline-none data-[highlighted]:bg-electric-500/10 dark:text-slate-100">
                         <Icon className="h-4 w-4 text-electric-500" />
                         {label}
                       </Link>
@@ -132,7 +132,7 @@ export function TopBar() {
                       await logout();
                       navigate('/auth');
                     }}
-                    className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl px-3 text-rose-700 outline-none data-[highlighted]:bg-rose-500/10 dark:text-rose-300"
+                    className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-2xl px-3 text-rose-700 outline-none data-[highlighted]:bg-rose-500/10 dark:text-rose-300"
                   >
                     <LogOut className="h-4 w-4" />
                     Log Out
