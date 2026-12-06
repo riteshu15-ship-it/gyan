@@ -87,7 +87,7 @@ export async function getSessionResultsHandler(
 
     // Get all player answers
     const answers = await PlayerAnswer.find({ gameSessionId: session._id })
-      .populate('userId', 'name avatar')
+      .populate('userId', 'name photo')
       .populate('questionId', 'text type points options')
       .lean();
 
@@ -110,7 +110,7 @@ export async function getSessionResultsHandler(
         playerSummaries[uId] = {
           userId: uId,
           name: a.userId.name,
-          avatar: a.userId.avatar,
+          avatar: a.userId.photo,
           totalScore: 0,
           correctCount: 0,
           incorrectCount: 0,

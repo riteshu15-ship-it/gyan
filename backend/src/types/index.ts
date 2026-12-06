@@ -82,6 +82,9 @@ export interface PublicUser {
 export interface AuthPayload {
   userId: string;
   role: UserRole;
+  /** Issued-at / expiry (seconds). Added by jsonwebtoken when a token is verified. */
+  iat?: number;
+  exp?: number;
 }
 
 export interface TokenPair {

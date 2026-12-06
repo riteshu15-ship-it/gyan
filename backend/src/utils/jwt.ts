@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import jwt, { type SignOptions } from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import type { AuthPayload } from '../types/index.js';
@@ -8,6 +9,7 @@ import type { AuthPayload } from '../types/index.js';
  */
 export function generateAccessToken(payload: AuthPayload): string {
   return jwt.sign(payload, env.JWT_ACCESS_SECRET, {
+    algorithm: 'HS256',
     expiresIn: env.JWT_ACCESS_EXPIRES_IN as SignOptions['expiresIn'],
   });
 }
@@ -18,7 +20,11 @@ export function generateAccessToken(payload: AuthPayload): string {
  */
 export function generateRefreshToken(payload: AuthPayload): string {
   return jwt.sign(payload, env.JWT_REFRESH_SECRET, {
+    algorithm: 'HS256',
     expiresIn: env.JWT_REFRESH_EXPIRES_IN as SignOptions['expiresIn'],
+    // Unique id: two tokens minted in the same second must still differ, otherwise rotation
+    // (and refresh-token reuse detection) cannot tell the old token from the new one.
+    jwtid: crypto.randomUUID(),
   });
 }
 
@@ -27,7 +33,8 @@ export function generateRefreshToken(payload: AuthPayload): string {
  * Throws if the token is invalid or expired.
  */
 export function verifyAccessToken(token: string): AuthPayload {
-  return jwt.verify(token, env.JWT_ACCESS_SECRET) as AuthPayload;
+  // Pin the algorithm so a token can never choose its own (e.g. "none")
+  return jwt.verify(token, env.JWT_ACCESS_SECRET, { algorithms: ['HS256'] }) as AuthPayload;
 }
 
 /**
@@ -35,5 +42,5 @@ export function verifyAccessToken(token: string): AuthPayload {
  * Throws if the token is invalid or expired.
  */
 export function verifyRefreshToken(token: string): AuthPayload {
-  return jwt.verify(token, env.JWT_REFRESH_SECRET) as AuthPayload;
+  return jwt.verify(token, env.JWT_REFRESH_SECRET, { algorithms: ['HS256'] }) as AuthPayload;
 }

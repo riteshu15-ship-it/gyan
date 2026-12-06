@@ -3,6 +3,7 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import * as userService from '../services/user.service.js';
 import * as accountService from '../services/account.service.js';
 import { AppError } from '../utils/AppError.js';
+import { pageParams, stringParam } from '../utils/pagination.js';
 
 export const getProfile = asyncHandler(async (req: Request, res: Response) => {
   const profile = await userService.getUserProfile(req.user!.userId);
@@ -32,11 +33,10 @@ export const uploadAvatar = asyncHandler(async (req: Request, res: Response) => 
 });
 
 export const searchPlayers = asyncHandler(async (req: Request, res: Response) => {
-  const query = (req.query.q as string) || '';
-  const competitionId = req.query.competitionId as string | undefined;
-  const category = req.query.category as string | undefined;
-  const page = parseInt((req.query.page as string) || '1', 10);
-  const limit = parseInt((req.query.limit as string) || '10', 10);
+  const query = stringParam(req.query.q) ?? '';
+  const competitionId = stringParam(req.query.competitionId);
+  const category = stringParam(req.query.category);
+  const { page, limit } = pageParams(req.query, 10, 50);
 
   const result = await userService.searchPlayers({
     query,

@@ -199,7 +199,7 @@ export async function getLeaderboard(
   const enrichedResults = await Promise.all(
     results.map(async (r: any) => {
       const members = await TeamMember.find({ teamId: r.teamId?._id })
-        .populate('userId', 'name avatar hideFromLeaderboards')
+        .populate('userId', 'name photo hideFromLeaderboards')
         .lean();
 
       // Public list: first name + last initial only, and opted-out players are anonymous.
@@ -207,7 +207,7 @@ export async function getLeaderboard(
       const publicMembers = members.map((m: any) => ({
         userId: m.userId?._id?.toString(),
         name: publicName(m.userId?.name, m.userId?.hideFromLeaderboards === true),
-        avatar: m.userId?.hideFromLeaderboards === true ? undefined : m.userId?.avatar,
+        avatar: m.userId?.hideFromLeaderboards === true ? undefined : m.userId?.photo,
         role: m.role,
       }));
       const isSoloEntry = typeof r.teamId?.name === 'string' && r.teamId.name.endsWith(' (Solo)');
@@ -321,7 +321,7 @@ export async function getDetailedResult(
   const playerResults = await PlayerResult.find({
     resultId: result._id,
   })
-    .populate('userId', 'name avatar')
+    .populate('userId', 'name photo')
     .lean();
 
   // Question review: fetch questions and player answers
@@ -374,7 +374,7 @@ export async function getDetailedResult(
     playerResults: playerResults.map((pr: any) => ({
       userId: pr.userId?._id?.toString(),
       name: pr.userId?.name,
-      avatar: pr.userId?.avatar,
+      avatar: pr.userId?.photo,
       playerScore: pr.playerScore,
       correctCount: pr.correctCount,
       incorrectCount: pr.incorrectCount,
@@ -415,10 +415,20 @@ export async function exportCompetitionResultsCSV(competitionId: string): Promis
 
   const rows: string[] = [headers.join(',')];
 
+  // One query for every team's members instead of one query per row
+  const allMembers = await TeamMember.find({
+    teamId: { $in: (results as any[]).map((r) => r.teamId?._id).filter(Boolean) },
+  })
+    .populate('userId', 'name')
+    .lean();
+  const membersByTeam = new Map<string, any[]>();
+  for (const m of allMembers as any[]) {
+    const key = m.teamId.toString();
+    membersByTeam.set(key, [...(membersByTeam.get(key) ?? []), m]);
+  }
+
   for (const r of results as any[]) {
-    const members = await TeamMember.find({ teamId: r.teamId?._id })
-      .populate('userId', 'name email phone')
-      .lean();
+    const members = membersByTeam.get(r.teamId?._id?.toString() ?? '') ?? [];
 
     const memberNames = members.map((m: any) => m.userId?.name || 'Unknown').join('; ');
 
@@ -428,19 +438,29 @@ export async function exportCompetitionResultsCSV(competitionId: string): Promis
 
     const row = [
       r.rank,
-      `"${(r.teamId?.name || '').replace(/"/g, '""')}"`,
-      `"${r.teamId?.category || ''}"`,
+      csvText(r.teamId?.name || ''),
+      csvText(r.teamId?.category || ''),
       r.totalScore,
       (r.accuracy * 100).toFixed(1),
       r.correctCount,
       r.totalDurationSeconds,
       r.isProvisional ? 'Provisional' : 'Final',
-      `"${istTime}"`,
-      `"${memberNames.replace(/"/g, '""')}"`,
+      csvText(istTime),
+      csvText(memberNames),
     ];
 
     rows.push(row.join(','));
   }
 
-  return rows.join('\n');
+  // The BOM makes Excel read the file as UTF-8, so Hindi and Marathi names are not garbled
+  return '\uFEFF' + rows.join('\r\n');
+}
+
+/**
+ * Quote a text cell for CSV. A cell that starts with = + - @ (or a tab/return) would be run as a
+ * formula by Excel or Sheets, and names are typed by users, so it is neutralised with a leading '.
+ */
+function csvText(value: string): string {
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  return `"${safe.replace(/"/g, '""')}"`;
 }

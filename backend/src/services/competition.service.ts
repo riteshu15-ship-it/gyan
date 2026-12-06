@@ -17,7 +17,9 @@ export interface CompetitionFilterParams {
 }
 
 export async function getCompetitions(params: CompetitionFilterParams) {
-  const { category, status, participationMode, page = 1, limit = 12 } = params;
+  const { category, status, participationMode } = params;
+  const limit = Math.min(50, Math.max(1, Number.isFinite(params.limit) ? Math.floor(params.limit as number) : 12));
+  const page = Math.max(1, Number.isFinite(params.page) ? Math.floor(params.page as number) : 1);
 
   const filter: Record<string, unknown> = {};
 
@@ -25,10 +27,10 @@ export async function getCompetitions(params: CompetitionFilterParams) {
     filter.category = category;
   }
 
-  if (status && status !== 'all') {
+  // Drafts are never public, even when asked for explicitly (?status=Draft)
+  if (status && status !== 'all' && status !== 'Draft') {
     filter.status = status;
   } else {
-    // Hide Drafts from public listing
     filter.status = { $ne: 'Draft' };
   }
 
@@ -60,7 +62,8 @@ export async function getCompetitions(params: CompetitionFilterParams) {
 
 export async function getCompetitionById(competitionId: string) {
   const competition = await Competition.findById(competitionId).lean();
-  if (!competition) {
+  // This endpoint is public: an unpublished Draft must look like it does not exist
+  if (!competition || competition.status === 'Draft') {
     throw AppError.notFound('Competition not found');
   }
 
@@ -121,23 +124,34 @@ export async function registerForCompetition(
   if (competition.participationMode === 'individual') {
     // Individual competition: run as a team of 1 so the game engine has a single code path
     // Find or create a personal solo team
+    // Team names are unique per category, and two students can share a full name. The second one
+    // gets a name without personal data ("Solo player #a1b2c3") instead of a duplicate-key error.
+    const primaryName = `${registeringUser.name} (Solo)`;
+    const fallbackName = `Solo player #${registeringUser._id.toString().slice(-6)} (Solo)`;
     let soloTeam = await Team.findOne({
       leaderId: registeringUser._id,
       size: 2, // will be treated as single player
-      name: `${registeringUser.name} (Solo)`,
+      name: { $in: [primaryName, fallbackName] },
       category: competition.category,
       status: 'active',
     });
 
     if (!soloTeam) {
-      soloTeam = await Team.create({
-        name: `${registeringUser.name} (Solo)`,
-        category: competition.category,
-        size: 2,
-        leaderId: registeringUser._id,
-        currentMemberCount: 1,
-        status: 'active',
-      });
+      const newSolo = (name: string) =>
+        Team.create({
+          name,
+          category: competition.category,
+          size: 2,
+          leaderId: registeringUser._id,
+          currentMemberCount: 1,
+          status: 'active',
+        });
+      try {
+        soloTeam = await newSolo(primaryName);
+      } catch (err) {
+        if ((err as { code?: number }).code !== 11000) throw err;
+        soloTeam = await newSolo(fallbackName);
+      }
 
       await TeamMember.create({
         teamId: soloTeam._id,

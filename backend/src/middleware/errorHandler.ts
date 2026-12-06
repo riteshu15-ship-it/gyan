@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import mongoose from 'mongoose';
+import multer from 'multer';
 import { ZodError } from 'zod';
 import { AppError } from '../utils/AppError.js';
 import { logger } from '../utils/logger.js';
@@ -68,9 +69,37 @@ export function errorHandler(
     res.status(400).json({
       error: {
         code: 'CAST_ERROR',
-        message: `Invalid value for ${err.path}: ${err.value}`,
+        // The offending value is not echoed back: it is attacker-controlled input
+        message: `Invalid value for ${err.path}`,
       },
     });
+    return;
+  }
+
+  // ── File upload errors (too large, unexpected field, ...) → 400 / 413 ──
+  if (err instanceof multer.MulterError) {
+    const tooLarge = err.code === 'LIMIT_FILE_SIZE';
+    res.status(tooLarge ? 413 : 400).json({
+      error: {
+        code: tooLarge ? 'FILE_TOO_LARGE' : 'UPLOAD_ERROR',
+        message: tooLarge ? 'The file is too large.' : 'The file could not be uploaded.',
+      },
+    });
+    return;
+  }
+
+  // ── Body parser errors (malformed JSON, body too large) → 400 / 413 ──
+  const bodyError = err as Error & { type?: string; status?: number; statusCode?: number };
+  if (bodyError.type === 'entity.parse.failed') {
+    res.status(400).json({ error: { code: 'INVALID_JSON', message: 'The request body is not valid JSON.' } });
+    return;
+  }
+  if (bodyError.type === 'entity.too.large') {
+    res.status(413).json({ error: { code: 'PAYLOAD_TOO_LARGE', message: 'The request body is too large.' } });
+    return;
+  }
+  if (bodyError.type?.startsWith('encoding.') || bodyError.type === 'charset.unsupported') {
+    res.status(415).json({ error: { code: 'UNSUPPORTED_ENCODING', message: 'Unsupported request encoding.' } });
     return;
   }
 

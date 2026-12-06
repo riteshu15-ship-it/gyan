@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { verifyAccessToken } from '../utils/jwt.js';
+import { isTokenRevoked } from '../utils/tokenRevocation.js';
 import { AppError } from '../utils/AppError.js';
 import type { UserRole } from '../types/index.js';
 
@@ -15,13 +16,17 @@ export function authenticate(req: Request, _res: Response, next: NextFunction): 
     return next(AppError.unauthorized('Missing or malformed authorization header'));
   }
 
-  const token = authHeader.split(' ')[1];
+  const token = authHeader.slice('Bearer '.length).trim();
   if (!token) {
     return next(AppError.unauthorized('No token provided'));
   }
 
   try {
     const payload = verifyAccessToken(token);
+    // Deactivated, deleted, demoted or password-reset users lose access immediately
+    if (isTokenRevoked(payload.userId, payload.iat)) {
+      return next(AppError.unauthorized('Your session has ended. Please sign in again.'));
+    }
     req.user = payload;
     next();
   } catch {

@@ -8,6 +8,7 @@ import { verifyRegistrationOtp } from './otp.service.js';
 import { logger } from '../utils/logger.js';
 import { cleanPhone, phoneVariants } from '../utils/phone.js';
 import { afterFailure, isLocked, minutesLeft } from '../utils/lockout.js';
+import { revokeUserSessions } from '../utils/tokenRevocation.js';
 import type { IUser, TokenPair, PublicUser } from '../types/index.js';
 import type { RegisterInput } from '../validators/auth.validator.js';
 
@@ -20,6 +21,26 @@ function calculateAge(dob: Date): number {
     age--;
   }
   return age;
+}
+
+// ─── Helper: refresh tokens are stored hashed ────────────────
+// A leaked database (or backup) must not hand out working sessions, so only the SHA-256 of the
+// refresh token is kept. Existing sessions stored in plain text stop matching and simply sign in again.
+function hashToken(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+function sameHash(a: string | undefined, b: string): boolean {
+  if (!a || a.length !== b.length) return false;
+  return crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+}
+
+// A real hash to verify against when the account does not exist, so "unknown email" takes as long
+// as "wrong password" and response time cannot be used to discover which emails are registered.
+let dummyHash: Promise<string> | null = null;
+function getDummyHash(): Promise<string> {
+  dummyHash ??= hashPassword(crypto.randomBytes(16).toString('hex'));
+  return dummyHash;
 }
 
 // ─── Helper: generate token pair for a user ──────────────────
@@ -57,16 +78,20 @@ export async function register(
     }
   }
 
+  // Calculate minor status and check the guardian details BEFORE the one-time code is consumed,
+  // so a missing field does not burn the code and force the person to request a new one.
+  const dob = new Date(data.dateOfBirth);
+  const age = calculateAge(dob);
+  const isMinor = age < 18;
+  if (isMinor && (!data.guardianName || !data.guardianPhone || !data.guardianEmail)) {
+    throw AppError.badRequest('Guardian name, phone, and email are required for users under 18');
+  }
+
   // Prove they own the email: the code from POST /auth/register/send-otp (single use)
   await verifyRegistrationOtp(data.email, data.otp);
 
   // Hash password
   const hashedPassword = await hashPassword(data.password);
-
-  // Calculate minor status
-  const dob = new Date(data.dateOfBirth);
-  const age = calculateAge(dob);
-  const isMinor = age < 18;
 
   // Build user document
   const userData: Partial<IUser> = {
@@ -86,11 +111,6 @@ export async function register(
 
   // Guardian fields for minors
   if (isMinor) {
-    if (!data.guardianName || !data.guardianPhone || !data.guardianEmail) {
-      throw AppError.badRequest(
-        'Guardian name, phone, and email are required for users under 18'
-      );
-    }
     userData.guardianName = data.guardianName;
     userData.guardianPhone = data.guardianPhone;
     userData.guardianEmail = data.guardianEmail;
@@ -102,11 +122,11 @@ export async function register(
   // Generate tokens
   const tokens = generateTokens(user);
 
-  // Save refresh token to user
-  user.refreshToken = tokens.refreshToken;
+  // Save (hashed) refresh token to user
+  user.refreshToken = hashToken(tokens.refreshToken);
   await user.save();
 
-  logger.info({ userId: user._id, email: user.email }, 'User registered');
+  logger.info({ userId: user._id }, 'User registered');
 
   return { tokens, user: user.toPublicJSON() };
 }
@@ -128,6 +148,8 @@ export async function login(
 
   const user = await User.findOne(query).select('+password +failedLoginAttempts +lockUntil');
   if (!user) {
+    // Spend the same time as a real password check (see getDummyHash)
+    await verifyPassword(await getDummyHash(), password).catch(() => false);
     throw AppError.unauthorized('Invalid email or password');
   }
 
@@ -162,8 +184,8 @@ export async function login(
   // Generate tokens
   const tokens = generateTokens(user);
 
-  // Save refresh token and update last login
-  user.refreshToken = tokens.refreshToken;
+  // Save (hashed) refresh token and update last login
+  user.refreshToken = hashToken(tokens.refreshToken);
   user.lastLoginAt = new Date();
   user.failedLoginAttempts = 0;
   user.lockUntil = undefined;
@@ -191,7 +213,7 @@ export async function refreshTokens(
 
   // Find user and check stored refresh token matches
   const user = await User.findById(payload.userId).select('+refreshToken');
-  if (!user || user.refreshToken !== token) {
+  if (!user || !sameHash(user.refreshToken, hashToken(token))) {
     // Potential token reuse attack — clear all tokens
     if (user) {
       user.refreshToken = undefined;
@@ -207,7 +229,7 @@ export async function refreshTokens(
 
   // Rotate tokens
   const newTokens = generateTokens(user);
-  user.refreshToken = newTokens.refreshToken;
+  user.refreshToken = hashToken(newTokens.refreshToken);
   await user.save();
 
   return { tokens: newTokens, user: user.toPublicJSON() };
@@ -218,6 +240,8 @@ export async function refreshTokens(
  */
 export async function logout(userId: string): Promise<void> {
   await User.findByIdAndUpdate(userId, { $unset: { refreshToken: 1 } });
+  // Refresh tokens are single-slot, so this signs the user out everywhere: end access tokens too
+  revokeUserSessions(userId);
   logger.info({ userId }, 'User logged out');
 }
 
@@ -259,11 +283,11 @@ export async function verifyEmail(token: string): Promise<void> {
  * Initiate password reset by generating a reset token and sending email.
  */
 export async function forgotPassword(email: string): Promise<void> {
-  const user = await User.findOne({ email: email.toLowerCase() });
+  const user = await User.findOne({ email: email.toLowerCase(), isActive: true });
 
   // Don't reveal whether the email exists — always return success
   if (!user) {
-    logger.info({ email }, 'Password reset requested for non-existent email');
+    logger.info('Password reset requested for an unknown or inactive account');
     return;
   }
 
@@ -275,19 +299,22 @@ export async function forgotPassword(email: string): Promise<void> {
   user.passwordResetExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 hour
   await user.save();
 
-  // Send reset email
-  try {
-    await sendPasswordResetEmail(user, resetToken);
-  } catch (err) {
-    // Clear the token if email fails
-    user.passwordResetToken = undefined;
-    user.passwordResetExpires = undefined;
-    await user.save();
-    logger.error({ err, userId: user._id }, 'Failed to send password reset email');
-    throw AppError.internal('Failed to send password reset email');
-  }
-
-  logger.info({ userId: user._id }, 'Password reset email sent');
+  // Send the email in the background and never let a delivery problem change the response.
+  // Waiting for it (or failing only for real accounts) would let anyone tell which emails are
+  // registered by timing the request or by seeing an error.
+  void (async () => {
+    try {
+      await sendPasswordResetEmail(user, resetToken);
+      logger.info({ userId: user._id }, 'Password reset email sent');
+    } catch (err) {
+      // Clear the token so an undeliverable link is not left valid
+      await User.updateOne(
+        { _id: user._id },
+        { $unset: { passwordResetToken: '', passwordResetExpires: '' } }
+      ).catch(() => undefined);
+      logger.error({ err, userId: user._id }, 'Failed to send password reset email');
+    }
+  })();
 }
 
 /**
@@ -303,9 +330,9 @@ export async function resetPassword(
   const user = await User.findOne({
     passwordResetToken: hashedToken,
     passwordResetExpires: { $gt: new Date() },
-  }).select('+passwordResetToken +passwordResetExpires +refreshToken');
+  }).select('+passwordResetToken +passwordResetExpires +refreshToken +failedLoginAttempts +lockUntil');
 
-  if (!user) {
+  if (!user || !user.isActive) {
     throw AppError.badRequest('Invalid or expired reset token');
   }
 
@@ -314,7 +341,11 @@ export async function resetPassword(
   user.passwordResetToken = undefined;
   user.passwordResetExpires = undefined;
   user.refreshToken = undefined; // force re-login everywhere
+  // The lockout message tells people to reset their password, so a reset must also lift the lock
+  user.failedLoginAttempts = 0;
+  user.lockUntil = undefined;
   await user.save();
+  revokeUserSessions(user._id.toString());
 
   logger.info({ userId: user._id }, 'Password reset successfully');
 }

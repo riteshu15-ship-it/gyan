@@ -2,7 +2,7 @@ import express, { type Express, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
-import { env } from './config/env.js';
+import { getAllowedOrigins, isOriginAllowed } from './config/cors.js';
 import { sanitize } from './middleware/sanitize.js';
 import { generalLimiter } from './middleware/rateLimiter.js';
 import { errorHandler } from './middleware/errorHandler.js';
@@ -20,16 +20,11 @@ export function createApp(): Express {
   app.use(helmet());
 
   // 2. CORS configuration (supports Web, Capacitor Android/iOS, and local development)
-  const allowedOrigins = env.CORS_ORIGIN.split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
-  // The deployed web app is always allowed, even if CORS_ORIGIN was not updated to include it
-  const frontendOrigin = new URL(env.FRONTEND_URL).origin;
-  if (!allowedOrigins.includes(frontendOrigin)) allowedOrigins.push(frontendOrigin);
+  const allowedOrigins = getAllowedOrigins();
   app.use(
     cors({
       origin: (origin, callback) => {
-        if (!origin || allowedOrigins.includes(origin) || allowedOrigins.includes('*')) {
+        if (isOriginAllowed(origin, allowedOrigins)) {
           callback(null, true);
         } else {
           callback(AppError.forbidden(`Origin ${origin} not allowed by CORS`));
@@ -42,8 +37,10 @@ export function createApp(): Express {
   );
 
   // 3. Body parsers
-  app.use(express.json({ limit: '10mb' }));
-  app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+  // File uploads (avatars, CSV imports) go through multer with their own limits, so JSON bodies
+  // never need to be large. A small cap stops cheap memory-exhaustion requests.
+  app.use(express.json({ limit: '1mb' }));
+  app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
   // 4. Cookie parser for refresh token
   app.use(cookieParser());
@@ -51,7 +48,11 @@ export function createApp(): Express {
   // 5. NoSQL injection sanitizer
   app.use(sanitize);
 
-  // 6. Rate limiting for general API endpoints
+  // 6. Rate limiting for general API endpoints, and never let browsers or proxies cache API data
+  app.use('/api', (_req: Request, res: Response, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
   app.use('/api', generalLimiter);
 
   // 7. Health check (direct root and under api)

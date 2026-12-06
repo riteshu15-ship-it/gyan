@@ -1,3 +1,4 @@
+import { publicLookupLimiter } from '../middleware/rateLimiter.js';
 import { Router } from 'express';
 import {
   verifyCertificateHandler,
@@ -10,8 +11,8 @@ import { authenticate, authorize } from '../middleware/auth.js';
 const router = Router();
 
 // ── Public Routes (NO AUTH REQUIRED) ─────────────────────────
-router.get('/verify/:certificateId', verifyCertificateHandler);
-router.get('/download/:certificateId', downloadCertificatePDFHandler);
+router.get('/verify/:certificateId', publicLookupLimiter, verifyCertificateHandler);
+router.get('/download/:certificateId', publicLookupLimiter, downloadCertificatePDFHandler);
 
 // ── Protected Routes ─────────────────────────────────────────
 router.use(authenticate);

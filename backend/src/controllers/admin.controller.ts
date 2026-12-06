@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import * as adminService from '../services/admin.service.js';
 import * as auditService from '../services/audit.service.js';
+import { pageParams, stringParam } from '../utils/pagination.js';
 
 export const getStats = asyncHandler(async (_req: Request, res: Response) => {
   const stats = await adminService.getDashboardStats();
@@ -9,12 +10,13 @@ export const getStats = asyncHandler(async (_req: Request, res: Response) => {
 });
 
 export const getUsers = asyncHandler(async (req: Request, res: Response) => {
+  const { page, limit } = pageParams(req.query, 20, 100);
   const result = await adminService.getUsersList({
-    search: req.query.search as string | undefined,
-    role: req.query.role as string | undefined,
-    educationLevel: req.query.educationLevel as string | undefined,
-    page: parseInt((req.query.page as string) || '1', 10),
-    limit: parseInt((req.query.limit as string) || '20', 10),
+    search: stringParam(req.query.search),
+    role: stringParam(req.query.role),
+    educationLevel: stringParam(req.query.educationLevel),
+    page,
+    limit,
   });
   res.status(200).json({ success: true, data: result.users, meta: result.meta });
 });
@@ -35,7 +37,7 @@ export const toggleUserStatus = asyncHandler(async (req: Request, res: Response)
   const id = req.params.id as string;
   const { isActive } = req.body;
   const result = await adminService.toggleUserStatus(
-    req.user!.userId,
+    req.user!,
     id,
     isActive,
     req.ip
@@ -80,9 +82,8 @@ export const getCompetitionQuestions = asyncHandler(async (req: Request, res: Re
 });
 
 export const getAuditLogs = asyncHandler(async (req: Request, res: Response) => {
-  const page = parseInt((req.query.page as string) || '1', 10);
-  const limit = parseInt((req.query.limit as string) || '50', 10);
-  const entityType = req.query.entityType as string | undefined;
+  const { page, limit } = pageParams(req.query, 50, 100);
+  const entityType = stringParam(req.query.entityType);
 
   const result = await auditService.getAuditLogs(page, limit, entityType);
   res.status(200).json({ success: true, data: result.logs, meta: result.meta });

@@ -8,8 +8,11 @@ import {
   submitAnswer,
   closeCurrentQuestion,
   finishSession,
+  type RecoverableSession,
 } from '../services/game.service.js';
 import { GameSession } from '../models/GameSession.js';
+import { TeamMember } from '../models/TeamMember.js';
+import { AppError } from '../utils/AppError.js';
 import { logger } from '../utils/logger.js';
 import type {
   ClientToServerEvents,
@@ -55,24 +58,26 @@ function checkSocketRateLimit(socketId: string, limit = 15, windowMs = 1000): bo
   return entry.count <= limit;
 }
 
+const objectId = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid id');
+
 // Zod schemas for socket payloads
-const joinSchema = z.object({
-  sessionId: z.string().min(1, 'Session ID is required'),
-});
-
-const readySchema = z.object({
-  sessionId: z.string().min(1, 'Session ID is required'),
-});
-
-const startSchema = z.object({
-  sessionId: z.string().min(1, 'Session ID is required'),
-});
+const joinSchema = z.object({ sessionId: objectId });
+const readySchema = z.object({ sessionId: objectId });
+const startSchema = z.object({ sessionId: objectId });
 
 const answerSchema = z.object({
-  sessionId: z.string().min(1, 'Session ID is required'),
-  questionId: z.string().min(1, 'Question ID is required'),
-  selectedOptions: z.array(z.string()).min(1, 'At least one option must be selected'),
+  sessionId: objectId,
+  questionId: objectId,
+  selectedOptions: z.array(z.string().min(1).max(10)).min(1, 'At least one option must be selected').max(10),
 });
+
+/**
+ * Only our own, user-facing errors (AppError) are sent to the client. Anything else (database
+ * errors, bugs) is logged and replaced with a generic message so internals never leak.
+ */
+function publicError(err: unknown, fallback: string): string {
+  return err instanceof AppError ? err.message : fallback;
+}
 
 export function registerGameHandlers(io: CustomServer, socket: CustomSocket) {
   const userId = socket.data.userId;
@@ -111,11 +116,9 @@ export function registerGameHandlers(io: CustomServer, socket: CustomSocket) {
       socket.join(room);
       socket.data.gameSessionId = sessionId;
 
-      // Update connected players in session
-      if (!session.connectedPlayers.includes(userId)) {
-        session.connectedPlayers.push(userId);
-        await session.save();
-      }
+      // Update connected players in session (atomic, so simultaneous joins never overwrite each other)
+      await GameSession.updateOne({ _id: sessionId }, { $addToSet: { connectedPlayers: userId } });
+      const connectedPlayers = Array.from(new Set([...session.connectedPlayers, userId]));
 
       // Notify room (reconnect vs. first connect)
       io.to(room).emit('game:player-status', {
@@ -135,7 +138,7 @@ export function registerGameHandlers(io: CustomServer, socket: CustomSocket) {
         status: session.status,
         members,
         readyPlayers: session.readyPlayers,
-        connectedPlayers: session.connectedPlayers,
+        connectedPlayers,
         currentQuestionIndex: session.currentQuestionIndex,
         totalQuestions: session.questionIds.length,
       });
@@ -168,7 +171,7 @@ export function registerGameHandlers(io: CustomServer, socket: CustomSocket) {
       callback?.({ success: true });
     } catch (err: any) {
       logger.error({ err, userId }, 'Error in game:join');
-      callback?.({ success: false, error: err.message || 'Failed to join game' });
+      callback?.({ success: false, error: publicError(err, 'Failed to join game') });
     }
   });
 
@@ -192,18 +195,27 @@ export function registerGameHandlers(io: CustomServer, socket: CustomSocket) {
         return;
       }
 
+      // Only members of the team may change ready state in its lobby
+      const isMember = await TeamMember.exists({ teamId: session.teamId, userId });
+      if (!isMember) {
+        callback?.({ success: false, error: 'You are not a member of this team.' });
+        return;
+      }
+
       if (session.status !== 'waiting') {
         callback?.({ success: false, error: 'Game has already started' });
         return;
       }
 
-      const isReady = session.readyPlayers.includes(userId);
-      if (isReady) {
-        session.readyPlayers = session.readyPlayers.filter((id) => id !== userId);
-      } else {
-        session.readyPlayers.push(userId);
+      // Atomic toggle: remove if present, otherwise add
+      const removed = await GameSession.updateOne(
+        { _id: sessionId, status: 'waiting', readyPlayers: userId },
+        { $pull: { readyPlayers: userId } }
+      );
+      const isReady = removed.modifiedCount > 0; // was ready before this click
+      if (!isReady) {
+        await GameSession.updateOne({ _id: sessionId, status: 'waiting' }, { $addToSet: { readyPlayers: userId } });
       }
-      await session.save();
 
       io.to(`game:${sessionId}`).emit('game:player-status', {
         sessionId,
@@ -214,7 +226,7 @@ export function registerGameHandlers(io: CustomServer, socket: CustomSocket) {
       callback?.({ success: true });
     } catch (err: any) {
       logger.error({ err, userId }, 'Error in game:ready');
-      callback?.({ success: false, error: err.message || 'Failed to toggle ready' });
+      callback?.({ success: false, error: publicError(err, 'Failed to toggle ready') });
     }
   });
 
@@ -253,7 +265,7 @@ export function registerGameHandlers(io: CustomServer, socket: CustomSocket) {
       callback?.({ success: true });
     } catch (err: any) {
       logger.error({ err, userId }, 'Error in game:start');
-      callback?.({ success: false, error: err.message || 'Failed to start game' });
+      callback?.({ success: false, error: publicError(err, 'Failed to start game') });
     }
   });
 
@@ -271,7 +283,7 @@ export function registerGameHandlers(io: CustomServer, socket: CustomSocket) {
       }
 
       const { sessionId, questionId, selectedOptions } = parsed.data;
-      const { allPlayersAnswered } = await submitAnswer(
+      const { allPlayersAnswered, questionIndex } = await submitAnswer(
         sessionId,
         userId,
         questionId,
@@ -293,11 +305,11 @@ export function registerGameHandlers(io: CustomServer, socket: CustomSocket) {
       if (allPlayersAnswered) {
         logger.info({ sessionId, questionId }, 'All team members answered — closing question early');
         clearQuestionTimer(sessionId);
-        await triggerEndQuestion(io, sessionId);
+        await triggerEndQuestion(io, sessionId, questionIndex);
       }
     } catch (err: any) {
       logger.error({ err, userId }, 'Error in game:answer');
-      callback?.({ success: false, error: err.message || 'Failed to submit answer' });
+      callback?.({ success: false, error: publicError(err, 'Failed to submit answer') });
     }
   });
 
@@ -312,14 +324,12 @@ export function registerGameHandlers(io: CustomServer, socket: CustomSocket) {
 
     if (sessionId) {
       try {
-        const session = await GameSession.findById(sessionId);
-        if (session) {
-          // Increment disconnect telemetry counter (anti-cheat detection)
-          const currentCount = session.disconnectedCounts?.get(userId) || 0;
-          session.disconnectedCounts?.set(userId, currentCount + 1);
-          session.connectedPlayers = session.connectedPlayers.filter((id) => id !== userId);
-          await session.save();
-
+        // Atomic: remove from the room list and bump the anti-cheat disconnect counter
+        const updated = await GameSession.updateOne(
+          { _id: sessionId },
+          { $pull: { connectedPlayers: userId }, $inc: { [`disconnectedCounts.${userId}`]: 1 } }
+        );
+        if (updated.matchedCount > 0) {
           io.to(`game:${sessionId}`).emit('game:player-status', {
             sessionId,
             userId,
@@ -339,6 +349,22 @@ function clearQuestionTimer(sessionId: string) {
     clearTimeout(existing);
     activeTimers.delete(sessionId);
   }
+}
+
+/**
+ * Server-authoritative end-of-question timer. It remembers WHICH question it belongs to, so even if
+ * it fires late it can only close that question and never the next one.
+ */
+function scheduleQuestionEnd(io: CustomServer, sessionId: string, questionIndex: number, delayMs: number) {
+  clearQuestionTimer(sessionId);
+  const timer = setTimeout(() => {
+    activeTimers.delete(sessionId);
+    logger.info({ sessionId, questionIndex }, 'Question timer expired');
+    triggerEndQuestion(io, sessionId, questionIndex).catch((err) =>
+      logger.error({ err, sessionId }, 'Error ending question from timer')
+    );
+  }, Math.max(0, delayMs));
+  activeTimers.set(sessionId, timer);
 }
 
 /**
@@ -384,19 +410,49 @@ export async function triggerNextQuestion(
     });
   }
 
-  // Set server-authoritative timer
-  const timer = setTimeout(async () => {
-    logger.info({ sessionId, questionIndex }, 'Question timer expired');
-    await triggerEndQuestion(io, sessionId);
-  }, timeLimit * 1000);
+  scheduleQuestionEnd(io, sessionId, questionIndex, timeLimit * 1000);
+}
 
-  activeTimers.set(sessionId, timer);
+/** Finish the game and tell the room. Safe to call twice: the second call records nothing. */
+async function finishAndAnnounce(io: CustomServer, sessionId: string) {
+  const room = `game:${sessionId}`;
+  try {
+    const finished = await finishSession(sessionId);
+    io.to(room).emit('game:finished', {
+      sessionId,
+      totalScore: finished.totalScore,
+      accuracy: finished.accuracy,
+      correctCount: finished.correctCount,
+      totalQuestions: finished.totalQuestions,
+      durationSeconds: finished.durationSeconds,
+    });
+  } catch (err) {
+    logger.error({ err, sessionId }, 'Error completing tournament session');
+    io.to(room).emit('game:error', { message: 'Could not complete the game. Please contact support.' });
+  }
+}
+
+/** After the review pause: move to the next question, or finish when that was the last one. */
+async function advanceAfterReview(io: CustomServer, sessionId: string, closedIndex: number) {
+  const session = await GameSession.findById(sessionId).select('questionIds status');
+  if (!session || session.status === 'finished') return;
+  if (closedIndex + 1 >= session.questionIds.length) {
+    await finishAndAnnounce(io, sessionId);
+    return;
+  }
+  try {
+    await triggerNextQuestion(io, sessionId, closedIndex + 1);
+  } catch (err) {
+    logger.error({ err, sessionId }, 'Error advancing to next question');
+    io.to(`game:${sessionId}`).emit('game:error', { message: 'Could not load the next question.' });
+  }
 }
 
 /**
  * Close current question, reveal correct answers + explanation, and advance or finish.
+ * `expectedIndex` ties a timer (or an "everyone answered" event) to the question it was meant for.
  */
-export async function triggerEndQuestion(io: CustomServer, sessionId: string) {
+export async function triggerEndQuestion(io: CustomServer, sessionId: string, expectedIndex?: number) {
   if (closingLocks.has(sessionId)) return;
   closingLocks.add(sessionId);
 
@@ -404,14 +460,13 @@ export async function triggerEndQuestion(io: CustomServer, sessionId: string) {
     clearQuestionTimer(sessionId);
     const room = `game:${sessionId}`;
 
-    const {
-      session,
-      correctAnswers,
-      explanation,
-      playerAnswers,
-      teamScoreSoFar,
-      isLastQuestion,
-    } = await closeCurrentQuestion(sessionId);
+    const closed = await closeCurrentQuestion(sessionId, expectedIndex);
+    if (!closed) {
+      // Already closed or the game has moved on: nothing to do
+      closingLocks.delete(sessionId);
+      return;
+    }
+    const { session, correctAnswers, explanation, playerAnswers, teamScoreSoFar, isLastQuestion } = closed;
 
     // Reveal correct answer and explanation to all team players
     io.to(room).emit('game:question-ended', {
@@ -423,45 +478,44 @@ export async function triggerEndQuestion(io: CustomServer, sessionId: string) {
       teamScoreSoFar,
     });
 
-    if (isLastQuestion) {
-      // 4-second review window before finishing
-      setTimeout(async () => {
-        try {
-          const finished = await finishSession(sessionId);
-          io.to(room).emit('game:finished', {
-            sessionId,
-            totalScore: finished.totalScore,
-            accuracy: finished.accuracy,
-            correctCount: finished.correctCount,
-            totalQuestions: finished.totalQuestions,
-            durationSeconds: finished.durationSeconds,
-          });
-        } catch (err) {
-          logger.error({ err, sessionId }, 'Error completing tournament session');
-        } finally {
-          closingLocks.delete(sessionId);
-        }
-      }, 4000);
-    } else {
-      // 4-second review window before moving to next question
-      const nextIndex = session.currentQuestionIndex + 1;
+    const closedIndex = session.currentQuestionIndex;
+    if (!isLastQuestion) {
       io.to(room).emit('game:next-question', {
         sessionId,
-        nextQuestionIndex: nextIndex,
+        nextQuestionIndex: closedIndex + 1,
         delayMs: 4000,
       });
-
-      setTimeout(async () => {
-        closingLocks.delete(sessionId);
-        try {
-          await triggerNextQuestion(io, sessionId, nextIndex);
-        } catch (err) {
-          logger.error({ err, sessionId }, 'Error advancing to next question');
-        }
-      }, 4000);
     }
+
+    // 4-second review window before moving on
+    setTimeout(() => {
+      closingLocks.delete(sessionId);
+      advanceAfterReview(io, sessionId, closedIndex).catch((err) =>
+        logger.error({ err, sessionId }, 'Error after review window')
+      );
+    }, 4000);
   } catch (err) {
     closingLocks.delete(sessionId);
     logger.error({ err, sessionId }, 'Error in triggerEndQuestion');
+  }
+}
+
+/** Put a game that was running when the server stopped back on track. */
+export async function recoverSession(io: CustomServer, info: RecoverableSession) {
+  const { sessionId, status, questionIndex, remainingMs } = info;
+  if (status === 'question_active') {
+    scheduleQuestionEnd(io, sessionId, questionIndex, remainingMs);
+  } else if (status === 'question_closed') {
+    setTimeout(() => {
+      advanceAfterReview(io, sessionId, questionIndex).catch((err) =>
+        logger.error({ err, sessionId }, 'Error resuming game after restart')
+      );
+    }, 4000);
+  } else if (status === 'starting') {
+    setTimeout(() => {
+      triggerNextQuestion(io, sessionId, 0).catch((err) =>
+        logger.error({ err, sessionId }, 'Error starting first question after restart')
+      );
+    }, 3000);
   }
 }

@@ -1,14 +1,16 @@
 import type { Request, Response } from 'express';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import * as competitionService from '../services/competition.service.js';
+import { pageParams, stringParam } from '../utils/pagination.js';
 
 export const getCompetitions = asyncHandler(async (req: Request, res: Response) => {
+  const { page, limit } = pageParams(req.query, 12, 50);
   const result = await competitionService.getCompetitions({
-    category: req.query.category as string | undefined,
-    status: req.query.status as string | undefined,
-    participationMode: req.query.mode as string | undefined,
-    page: parseInt((req.query.page as string) || '1', 10),
-    limit: parseInt((req.query.limit as string) || '12', 10),
+    category: stringParam(req.query.category),
+    status: stringParam(req.query.status),
+    participationMode: stringParam(req.query.mode),
+    page,
+    limit,
   });
   res.status(200).json({ success: true, data: result.competitions, meta: result.meta });
 });
@@ -21,7 +23,7 @@ export const getCompetitionById = asyncHandler(async (req: Request, res: Respons
 
 export const registerForCompetition = asyncHandler(async (req: Request, res: Response) => {
   const id = req.params.id as string;
-  const { teamId } = req.body;
+  const teamId = typeof req.body?.teamId === 'string' ? req.body.teamId : undefined;
   const registration = await competitionService.registerForCompetition(
     id,
     req.user!.userId,

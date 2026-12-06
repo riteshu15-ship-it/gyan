@@ -1,10 +1,10 @@
+import { pageParams } from '../utils/pagination.js';
 import type { Request, Response } from 'express';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import * as notificationService from '../services/notification.service.js';
 
 export const getNotifications = asyncHandler(async (req: Request, res: Response) => {
-  const page = parseInt((req.query.page as string) || '1', 10);
-  const limit = parseInt((req.query.limit as string) || '20', 10);
+  const { page, limit } = pageParams(req.query, 20, 100);
 
   const result = await notificationService.getUserNotifications(
     req.user!.userId,

@@ -3,7 +3,7 @@ import http from 'node:http';
 import mongoose from 'mongoose';
 import { env } from './config/env.js';
 import { connectDB } from './config/db.js';
-import { initErrorReporting } from './utils/errorReporter.js';
+import { initErrorReporting, reportError } from './utils/errorReporter.js';
 import { app } from './app.js';
 import { initSocket } from './socket/index.js';
 import { logger } from './utils/logger.js';
@@ -20,7 +20,7 @@ async function bootstrap() {
     const server = http.createServer(app);
 
     // 3. Attach Socket.IO
-    initSocket(server);
+    const io = initSocket(server);
 
     // 4. Listen on PORT
     server.listen(env.PORT, () => {
@@ -38,6 +38,8 @@ async function bootstrap() {
     const gracefulShutdown = async (signal: string) => {
       logger.info({ signal }, '⚠️ Received shutdown signal, closing gracefully...');
 
+      io.close();
+      server.closeIdleConnections?.();
       server.close(async () => {
         logger.info('HTTP server closed');
 
@@ -62,7 +64,8 @@ async function bootstrap() {
     process.on('SIGINT', () => gracefulShutdown('SIGINT'));
 
     process.on('unhandledRejection', (reason) => {
-      logger.fatal({ reason }, 'Unhandled Promise Rejection');
+      logger.error({ reason }, 'Unhandled Promise Rejection');
+      reportError(reason);
     });
 
     process.on('uncaughtException', (err) => {

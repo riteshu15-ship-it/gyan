@@ -67,3 +67,32 @@ export function parsePagination(
 
   return { page, limit, skip, sort };
 }
+
+/**
+ * Read one integer query parameter safely.
+ * Missing, non-numeric, repeated (?page=1&page=2) or out-of-range values fall back to the default
+ * or are clamped, so a request can never produce NaN, a negative skip or a huge page size.
+ */
+export function intParam(value: unknown, fallback: number, min: number, max: number): number {
+  if (typeof value !== 'string') return fallback;
+  const parsed = Number.parseInt(value, 10);
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(max, Math.max(min, parsed));
+}
+
+/** `?page=` and `?limit=` with sane bounds. */
+export function pageParams(
+  query: Record<string, unknown>,
+  defaultLimit = 20,
+  maxLimit = 100
+): { page: number; limit: number } {
+  return {
+    page: intParam(query.page, 1, 1, 100_000),
+    limit: intParam(query.limit, defaultLimit, 1, maxLimit),
+  };
+}
+
+/** A query parameter as a plain string (arrays and objects, e.g. ?q[]=a, become undefined). */
+export function stringParam(value: unknown): string | undefined {
+  return typeof value === 'string' ? value : undefined;
+}

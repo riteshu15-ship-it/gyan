@@ -1,3 +1,4 @@
+import { escapeRegex } from '../utils/regex.js';
 import mongoose from 'mongoose';
 import { Team, type TeamSize } from '../models/Team.js';
 import { TeamMember } from '../models/TeamMember.js';
@@ -20,7 +21,7 @@ export async function createTeam(leaderId: string, data: CreateTeamData) {
 
   // Check unique team name per category
   const existingTeam = await Team.findOne({
-    name: { $regex: new RegExp(`^${data.name.trim()}$`, 'i') },
+    name: { $regex: new RegExp(`^${escapeRegex(data.name.trim())}$`, 'i') },
     category: data.category,
     status: 'active',
   });
@@ -154,7 +155,7 @@ export async function updateTeam(
   if (updates.name && updates.name.trim() !== team.name) {
     const existing = await Team.findOne({
       _id: { $ne: team._id },
-      name: { $regex: new RegExp(`^${updates.name.trim()}$`, 'i') },
+      name: { $regex: new RegExp(`^${escapeRegex(updates.name.trim())}$`, 'i') },
       category: team.category,
       status: 'active',
     });

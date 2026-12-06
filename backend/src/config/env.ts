@@ -24,7 +24,9 @@ const booleanFlag = (defaultValue: boolean) =>
  */
 const envSchema = z
   .object({
-  NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
+  // Defaults to 'production' so a forgotten NODE_ENV on the server fails safe (secure cookies, no stack
+  // traces, no dev-only links). Local development sets NODE_ENV=development in backend/.env.
+  NODE_ENV: z.enum(['development', 'production', 'test']).default('production'),
   PORT: z.coerce.number().int().positive().default(5000),
 
   // MongoDB
@@ -74,7 +76,23 @@ const envSchema = z
   SEED_ADMIN_PASSWORD: z.string().optional(),
   })
   .superRefine((cfg, ctx) => {
+    // Access and refresh tokens must be signed with different secrets
+    if (cfg.JWT_ACCESS_SECRET === cfg.JWT_REFRESH_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JWT_REFRESH_SECRET'],
+        message: 'JWT_REFRESH_SECRET must be different from JWT_ACCESS_SECRET',
+      });
+    }
     if (cfg.NODE_ENV !== 'production') return;
+    // "*" together with credentials would let any website call the API as a logged-in user
+    if (cfg.CORS_ORIGIN.split(',').some((o) => o.trim() === '*')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['CORS_ORIGIN'],
+        message: 'CORS_ORIGIN must list explicit origins in production ("*" is not allowed)',
+      });
+    }
     for (const key of [
       'EMAILJS_SERVICE_ID',
       'EMAILJS_TEMPLATE_ID',

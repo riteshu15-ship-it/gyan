@@ -12,6 +12,9 @@ import { sendTeacherInviteEmail } from './email.service.js';
 import { env } from '../config/env.js';
 import { logger } from '../utils/logger.js';
 import { logAudit } from './audit.service.js';
+import { revokeUserSessions } from '../utils/tokenRevocation.js';
+import { cleanPhone, phoneVariants } from '../utils/phone.js';
+import { escapeRegex } from '../utils/regex.js';
 import { finalizeCompetitionRanks } from './result.service.js';
 import { issueCertificatesForCompetition } from './certificate.service.js';
 import type { UserRole } from '../types/index.js';
@@ -72,7 +75,9 @@ export async function getUsersList(params: {
   page?: number;
   limit?: number;
 }) {
-  const { search, role, educationLevel, page = 1, limit = 20 } = params;
+  const { search, role, educationLevel } = params;
+  const limit = Math.min(100, Math.max(1, Number.isFinite(params.limit) ? Math.floor(params.limit as number) : 20));
+  const page = Math.max(1, Number.isFinite(params.page) ? Math.floor(params.page as number) : 1);
 
   const filter: Record<string, unknown> = {};
 
@@ -83,8 +88,8 @@ export async function getUsersList(params: {
     filter.educationLevel = educationLevel;
   }
   if (search && search.trim()) {
-    const rx = new RegExp(search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    filter.$or = [{ name: rx }, { email: rx }, { phone: search.trim() }];
+    const rx = new RegExp(escapeRegex(search.trim().slice(0, 80)), 'i');
+    filter.$or = [{ name: rx }, { email: rx }, { phone: { $in: phoneVariants(cleanPhone(search)) } }];
   }
 
   const skip = (page - 1) * limit;
@@ -129,10 +134,16 @@ export async function updateUserRole(
   if (!user) {
     throw AppError.notFound('User not found');
   }
+  if (user.deletedAt) {
+    throw AppError.badRequest('This account was deleted and cannot be changed.');
+  }
 
   const oldRole = user.role;
   user.role = newRole;
   await user.save();
+  // Tokens carry the old role: end them so the new role (or loss of one) applies straight away.
+  // The person's refresh token still works, so they just get a fresh token with the new role.
+  revokeUserSessions(targetUserId);
 
   await logAudit({
     userId: superAdminId,
@@ -147,11 +158,12 @@ export async function updateUserRole(
 }
 
 export async function toggleUserStatus(
-  adminId: string,
+  actor: { userId: string; role: UserRole },
   targetUserId: string,
   isActive: boolean,
   ipAddress?: string
 ) {
+  const adminId = actor.userId;
   if (adminId === targetUserId) {
     throw AppError.badRequest('You cannot disable your own admin account.');
   }
@@ -160,9 +172,19 @@ export async function toggleUserStatus(
   if (!user) {
     throw AppError.notFound('User not found');
   }
+  if (user.deletedAt) {
+    throw AppError.badRequest('This account was deleted and cannot be changed.');
+  }
+  // A plain admin must not be able to lock out (or reinstate) the people above them
+  if ((user.role === 'admin' || user.role === 'superAdmin') && actor.role !== 'superAdmin') {
+    throw AppError.forbidden('Only a super admin can change the status of admin accounts.');
+  }
 
-  user.isActive = isActive;
-  await user.save();
+  await User.updateOne(
+    { _id: user._id },
+    isActive ? { $set: { isActive: true } } : { $set: { isActive: false }, $unset: { refreshToken: '' } }
+  );
+  if (!isActive) revokeUserSessions(targetUserId);
 
   await logAudit({
     userId: adminId,
@@ -297,7 +319,7 @@ export async function updateCompetitionStatus(
     await finalizeCompetitionRanks(competitionId);
     // Asynchronously issue official PDF certificates for all participating players
     issueCertificatesForCompetition(competitionId).catch((err) =>
-      console.error('Error generating certificates upon tournament completion:', err)
+      logger.error({ err, competitionId }, 'Error generating certificates upon tournament completion')
     );
   }
 
@@ -326,13 +348,21 @@ export async function assignQuestionsToCompetition(
     throw AppError.badRequest(`Questions cannot be changed while the competition is "${comp.status}".`);
   }
 
+  const uniqueIds = Array.from(new Set(questionIds));
+
+  // Every id must be a real question (previously an admin could attach ids that do not exist)
+  const existing = await Question.countDocuments({ _id: { $in: uniqueIds } });
+  if (existing !== uniqueIds.length) {
+    throw AppError.badRequest('Some of these questions do not exist.');
+  }
+
   // Teachers can only use questions they can see: their own plus the shared admin bank
   if (!isModeratorRole(actor.role)) {
     const allowed = await Question.countDocuments({
-      _id: { $in: questionIds },
+      _id: { $in: uniqueIds },
       ...(await visibleToTeacherFilter(actor.userId)),
     });
-    if (allowed !== new Set(questionIds).size) {
+    if (allowed !== uniqueIds.length) {
       throw AppError.forbidden('Some of these questions are not available to you.');
     }
   }
@@ -346,19 +376,29 @@ export async function assignQuestionsToCompetition(
     throw AppError.badRequest('Typed-answer questions can only be used in quizzes and practice, not live competitions.');
   }
 
-  // Clear existing questions for competition
+  // Replace the competition's questions. There is no transaction here, so keep the old list and put
+  // it back if the insert fails: a competition must never be left with no questions by a half-done save.
+  const previous = await CompetitionQuestion.find({ competitionId: comp._id }).lean();
   await CompetitionQuestion.deleteMany({ competitionId: comp._id });
 
-  // Bulk insert
-  const docs = questionIds.map((qId, idx) => ({
+  const docs = uniqueIds.map((qId, idx) => ({
     competitionId: comp._id,
     questionId: new mongoose.Types.ObjectId(qId),
     order: idx + 1,
   }));
 
-  await CompetitionQuestion.insertMany(docs);
+  try {
+    await CompetitionQuestion.insertMany(docs);
+  } catch (err) {
+    if (previous.length > 0) {
+      await CompetitionQuestion.insertMany(previous).catch((restoreErr) =>
+        logger.error({ restoreErr, competitionId }, 'Could not restore competition questions')
+      );
+    }
+    throw err;
+  }
 
-  comp.numberOfQuestions = questionIds.length;
+  comp.numberOfQuestions = uniqueIds.length;
   await comp.save();
 
   await logAudit({
@@ -366,11 +406,11 @@ export async function assignQuestionsToCompetition(
     action: 'COMPETITION_QUESTIONS_ASSIGN',
     entityType: 'Competition',
     entityId: competitionId,
-    details: { questionCount: questionIds.length, role: actor.role },
+    details: { questionCount: uniqueIds.length, role: actor.role },
     ipAddress,
   });
 
-  return { message: `Assigned ${questionIds.length} questions to competition`, count: questionIds.length };
+  return { message: `Assigned ${uniqueIds.length} questions to competition`, count: uniqueIds.length };
 }
 
 export async function getCompetitionQuestions(actor: Actor, competitionId: string) {
@@ -422,7 +462,7 @@ export async function createTeacher(
   if (await User.findOne({ email: input.email })) {
     throw AppError.conflict('An account with this email already exists. Use "Users & Roles" to make that person a teacher.');
   }
-  if (input.phone && (await User.findOne({ phone: input.phone }))) {
+  if (input.phone && (await User.findOne({ phone: { $in: phoneVariants(cleanPhone(input.phone)) } }))) {
     throw AppError.conflict('An account with this phone number already exists');
   }
 

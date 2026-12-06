@@ -5,6 +5,7 @@ import { validate } from '../middleware/validate.js';
 import { createTeacherSchema, updateRoleSchema } from '../validators/quiz.validator.js';
 import * as donationController from '../controllers/donation.controller.js';
 import { requireFeature } from '../middleware/featureFlag.js';
+import { updateUserStatusSchema } from '../validators/user.validator.js';
 import {
   assignQuestionsSchema,
   competitionStatusSchema,
@@ -50,7 +51,7 @@ router.patch('/users/:id/role', authorize('superAdmin'), validate(updateRoleSche
 router.get('/teachers', adminController.listTeachers);
 router.post('/teachers', authorize('superAdmin'), validate(createTeacherSchema), adminController.createTeacher);
 router.post('/teachers/:id/resend-invite', authorize('superAdmin'), adminController.resendTeacherInvite);
-router.patch('/users/:id/status', adminController.toggleUserStatus);
+router.patch('/users/:id/status', validate(updateUserStatusSchema), adminController.toggleUserStatus);
 
 // Audit logs
 router.get('/audit-logs', adminController.getAuditLogs);

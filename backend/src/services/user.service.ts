@@ -2,6 +2,9 @@ import { User } from '../models/User.js';
 import { CompetitionRegistration } from '../models/CompetitionRegistration.js';
 import { AppError } from '../utils/AppError.js';
 import { cloudinary } from '../config/cloudinary.js';
+import { escapeRegex } from '../utils/regex.js';
+import { cleanPhone, phoneVariants } from '../utils/phone.js';
+import { sniffImageType } from '../utils/imageSniff.js';
 
 /**
  * Mask an email address: r***@gmail.com
@@ -68,14 +71,22 @@ export async function uploadAvatar(userId: string, fileBuffer: Buffer, mimetype:
     throw AppError.notFound('User not found');
   }
 
-  // Upload to Cloudinary using upload_stream
+  // The MIME type comes from the client, so check the file's real signature instead
+  const realType = sniffImageType(fileBuffer);
+  if (!realType) {
+    throw AppError.badRequest('That file is not a valid JPEG, PNG or WebP image.');
+  }
+
+  // Upload to Cloudinary as a data URI
   const b64 = Buffer.from(fileBuffer).toString('base64');
-  const dataURI = `data:${mimetype};base64,${b64}`;
+  const dataURI = `data:${realType};base64,${b64}`;
+  void mimetype;
 
   const uploadResult = await cloudinary.uploader.upload(dataURI, {
     folder: 'gyan26/avatars',
     public_id: `user_${userId}`,
     overwrite: true,
+    invalidate: true, // do not keep serving the previous photo from the CDN cache
     resource_type: 'image',
     transformation: [
       { width: 400, height: 400, crop: 'fill', gravity: 'face' },
@@ -105,8 +116,16 @@ export async function searchPlayers(params: PlayerSearchParams) {
     return { players: [], meta: { page: 1, limit, total: 0, totalPages: 0 } };
   }
 
-  const cleanQuery = query.trim();
-  const searchRegex = new RegExp(cleanQuery, 'i');
+  // Bound the paging values: they come straight from the query string
+  const safeLimit = Math.min(50, Math.max(1, Number.isFinite(limit) ? Math.floor(limit) : 10));
+  const safePage = Math.max(1, Number.isFinite(page) ? Math.floor(page) : 1);
+
+  const cleanQuery = query.trim().slice(0, 60);
+  // Names match by (escaped) text. An email or phone number only matches when typed in full, so the
+  // search cannot be used to list everyone whose address merely contains a letter.
+  const nameRegex = new RegExp(escapeRegex(cleanQuery), 'i');
+  const looksLikeEmail = cleanQuery.includes('@');
+  const phoneCandidates = phoneVariants(cleanPhone(cleanQuery));
 
   // If searching for a competition, exclude players already registered in that competition
   let excludedUserIds: string[] = [currentUserId];
@@ -132,10 +151,11 @@ export async function searchPlayers(params: PlayerSearchParams) {
   const filter: Record<string, unknown> = {
     _id: { $nin: excludedUserIds },
     isActive: true,
+    deletedAt: { $exists: false },
     $or: [
-      { name: searchRegex },
-      { email: searchRegex },
-      { phone: cleanQuery },
+      { name: nameRegex },
+      ...(looksLikeEmail ? [{ email: cleanQuery.toLowerCase() }] : []),
+      { phone: { $in: phoneCandidates } },
     ],
     // Minor filter: either adult (DOB <= 18 yrs ago) OR minor with guardian consent
     $and: [
@@ -152,13 +172,14 @@ export async function searchPlayers(params: PlayerSearchParams) {
     filter.educationLevel = category;
   }
 
-  const skip = (page - 1) * limit;
+  const skip = (safePage - 1) * safeLimit;
 
   const [users, total] = await Promise.all([
     User.find(filter)
       .select('name email phone photo educationLevel city state country dateOfBirth')
+      .sort({ name: 1, _id: 1 })
       .skip(skip)
-      .limit(limit)
+      .limit(safeLimit)
       .lean(),
     User.countDocuments(filter),
   ]);
@@ -183,10 +204,10 @@ export async function searchPlayers(params: PlayerSearchParams) {
   return {
     players: sanitizedPlayers,
     meta: {
-      page,
-      limit,
+      page: safePage,
+      limit: safeLimit,
       total,
-      totalPages: Math.ceil(total / limit),
+      totalPages: Math.ceil(total / safeLimit),
     },
   };
 }

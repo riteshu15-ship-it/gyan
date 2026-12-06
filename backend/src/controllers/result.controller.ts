@@ -1,3 +1,4 @@
+import { pageParams } from '../utils/pagination.js';
 import type { Request, Response, NextFunction } from 'express';
 import {
   getLeaderboard,
@@ -13,8 +14,7 @@ export async function getLeaderboardHandler(
 ) {
   try {
     const competitionId = req.params.competitionId as string;
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 50;
+    const { page, limit } = pageParams(req.query, 50, 100);
 
     const data = await getLeaderboard(competitionId, page, limit);
 
@@ -35,8 +35,7 @@ export async function getUserHistoryHandler(
   next: NextFunction
 ) {
   try {
-    const page = parseInt(req.query.page as string) || 1;
-    const limit = parseInt(req.query.limit as string) || 20;
+    const { page, limit } = pageParams(req.query, 20, 100);
 
     const data = await getUserHistory(req.user!.userId, page, limit);
 

@@ -7,7 +7,7 @@ import { Team, type ITeam } from '../models/Team.js';
 import { TeamMember } from '../models/TeamMember.js';
 import { Question, type IQuestion } from '../models/Question.js';
 import { CompetitionQuestion } from '../models/CompetitionQuestion.js';
-import { calculateMultipleCorrectScore } from './question.service.js';
+import { calculateMultipleCorrectScore, getSharedAuthorIds } from './question.service.js';
 import { recordSessionResults } from './result.service.js';
 import { AppError } from '../utils/AppError.js';
 import { logger } from '../utils/logger.js';
@@ -74,16 +74,23 @@ export async function getOrCreateSession(
   if (compQuestions.length > 0) {
     questionIds = compQuestions.map((cq) => cq.questionId as Types.ObjectId);
   } else {
-    // Pick questions matching category
-    const available = await Question.find({
-      educationLevel: competition.category,
-      status: 'published',
-    })
-      .limit(competition.numberOfQuestions || 10)
-      .select('_id')
-      .lean();
+    // Pick a random set from the official bank. Typed-answer questions cannot be played live
+    // (the game only offers options), and a teacher's private questions must never leak in.
+    const sharedIds = await getSharedAuthorIds();
+    const available = await Question.aggregate<{ _id: Types.ObjectId }>([
+      {
+        $match: {
+          educationLevel: competition.category,
+          status: 'published',
+          type: { $nin: ['text_answer', 'fill_blank'] },
+          createdBy: { $in: sharedIds },
+        },
+      },
+      { $sample: { size: competition.numberOfQuestions || 10 } },
+      { $project: { _id: 1 } },
+    ]);
 
-    questionIds = available.map((q) => q._id as Types.ObjectId);
+    questionIds = available.map((q) => q._id);
   }
 
   if (questionIds.length === 0) {
@@ -91,17 +98,24 @@ export async function getOrCreateSession(
   }
 
   // 7. Create Session
-  const session = await GameSession.create({
-    competitionId,
-    teamId,
-    status: 'waiting',
-    currentQuestionIndex: 0,
-    questionIds,
-    connectedPlayers: [userId],
-    readyPlayers: [],
-  });
-
-  return session;
+  try {
+    return await GameSession.create({
+      competitionId,
+      teamId,
+      status: 'waiting',
+      currentQuestionIndex: 0,
+      questionIds,
+      connectedPlayers: [userId],
+      readyPlayers: [],
+    });
+  } catch (err) {
+    // Two teammates opened the lobby at the same moment: the other request won, so use its session
+    if ((err as { code?: number }).code === 11000) {
+      const winner = await GameSession.findOne({ competitionId, teamId });
+      if (winner) return winner;
+    }
+    throw err;
+  }
 }
 
 export async function getSession(sessionId: string, userId: string) {
@@ -124,7 +138,7 @@ export async function getSession(sessionId: string, userId: string) {
 
   // Get all members of the team
   const members = await TeamMember.find({ teamId: session.teamId._id })
-    .populate<{ userId: { _id: Types.ObjectId; name: string; avatar?: string } }>('userId', 'name avatar')
+    .populate<{ userId: { _id: Types.ObjectId; name: string; photo?: string } }>('userId', 'name photo')
     .lean();
 
   return {
@@ -133,7 +147,7 @@ export async function getSession(sessionId: string, userId: string) {
     members: members.map((m) => ({
       userId: m.userId._id.toString(),
       name: m.userId.name,
-      avatar: m.userId.avatar,
+      avatar: m.userId.photo,
       role: m.role,
     })),
   };
@@ -160,11 +174,17 @@ export async function startSession(sessionId: string, userId: string): Promise<I
     throw AppError.forbidden('Only the team leader can start the tournament.');
   }
 
-  session.status = 'starting';
-  session.startedAt = new Date();
-  await session.save();
+  // Atomic: two quick clicks on "Start" must not start the game twice
+  const started = await GameSession.findOneAndUpdate(
+    { _id: sessionId, status: 'waiting' },
+    { $set: { status: 'starting', startedAt: new Date() } },
+    { new: true }
+  );
+  if (!started) {
+    throw AppError.badRequest('The game has already been started.');
+  }
 
-  return session;
+  return started;
 }
 
 export async function advanceToQuestion(
@@ -181,6 +201,9 @@ export async function advanceToQuestion(
     throw AppError.notFound('Game session not found.');
   }
 
+  if (session.status === 'finished') {
+    throw AppError.badRequest('This game has already finished.');
+  }
   if (questionIndex >= session.questionIds.length) {
     throw AppError.badRequest('Question index out of bounds.');
   }
@@ -271,10 +294,17 @@ export async function submitAnswer(
 ): Promise<{
   answer: IPlayerAnswer;
   allPlayersAnswered: boolean;
+  questionIndex: number;
 }> {
   const session = await GameSession.findById(sessionId);
   if (!session) {
     throw AppError.notFound('Game session not found.');
+  }
+
+  // Only members of the team playing this session may answer in it
+  const isMember = await TeamMember.exists({ teamId: session.teamId, userId });
+  if (!isMember) {
+    throw AppError.forbidden('You are not a member of this team.');
   }
 
   if (session.status !== 'question_active') {
@@ -322,6 +352,19 @@ export async function submitAnswer(
   const startedAtMs = session.questionStartedAt ? session.questionStartedAt.getTime() : now.getTime();
   const timeTakenSeconds = Math.max(0.1, Number(((now.getTime() - startedAtMs) / 1000).toFixed(2)));
 
+  // Options must belong to this question (typed-answer questions are not playable live)
+  const validIds = new Set(question.options.map((o) => o.id));
+  if (selectedOptions.some((id) => !validIds.has(id))) {
+    throw AppError.badRequest('Selected option does not belong to this question.');
+  }
+  selectedOptions = Array.from(new Set(selectedOptions));
+
+  // Length of this question's answer window. A competition can override the question's own time
+  // limit, so measure the real window instead of question.timeLimit.
+  const windowSeconds = session.questionStartedAt && session.questionDeadline
+    ? Math.max(1, (session.questionDeadline.getTime() - session.questionStartedAt.getTime()) / 1000)
+    : question.timeLimit;
+
   // Calculate score & correctness
   let isCorrect = false;
   let scoreAwarded = 0;
@@ -349,24 +392,33 @@ export async function submitAnswer(
   }
 
   // Calculate speed bonus if correct
-  if (isCorrect && scoringConfig.speedBonusMax > 0 && question.timeLimit > 0) {
-    const timeRatio = Math.max(0, (question.timeLimit - timeTakenSeconds) / question.timeLimit);
+  if (isCorrect && scoringConfig.speedBonusMax > 0 && windowSeconds > 0) {
+    const timeRatio = Math.max(0, (windowSeconds - timeTakenSeconds) / windowSeconds);
     speedBonusAwarded = Math.round(scoringConfig.speedBonusMax * timeRatio);
     scoreAwarded += speedBonusAwarded;
   }
 
-  const answer = await PlayerAnswer.create({
-    gameSessionId: session._id,
-    userId,
-    questionId,
-    selectedOptions,
-    submittedAt: now,
-    timeTakenSeconds,
-    isCorrect,
-    scoreAwarded,
-    speedBonusAwarded,
-    isLate,
-  });
+  let answer: IPlayerAnswer;
+  try {
+    answer = await PlayerAnswer.create({
+      gameSessionId: session._id,
+      userId,
+      questionId,
+      selectedOptions,
+      submittedAt: now,
+      timeTakenSeconds,
+      isCorrect,
+      scoreAwarded,
+      speedBonusAwarded,
+      isLate,
+    });
+  } catch (err) {
+    // The unique index catches a double submit that slipped past the check above
+    if ((err as { code?: number }).code === 11000) {
+      throw AppError.badRequest('You have already submitted an answer for this question.');
+    }
+    throw err;
+  }
 
   // Check if all team members answered
   const teamMemberCount = await TeamMember.countDocuments({ teamId: session.teamId });
@@ -380,10 +432,16 @@ export async function submitAnswer(
   return {
     answer,
     allPlayersAnswered,
+    questionIndex: session.currentQuestionIndex,
   };
 }
 
-export async function closeCurrentQuestion(sessionId: string): Promise<{
+/**
+ * Closes the running question. Returns null when there is nothing to close: it was already closed
+ * (timer and "everyone answered" can race) or, when `expectedIndex` is given, the game has moved on to
+ * a different question. That last check stops a stale timer from ending the NEXT question early.
+ */
+export async function closeCurrentQuestion(sessionId: string, expectedIndex?: number): Promise<{
   session: IGameSession;
   question: IQuestion;
   correctAnswers: string[];
@@ -398,14 +456,19 @@ export async function closeCurrentQuestion(sessionId: string): Promise<{
   }>;
   teamScoreSoFar: number;
   isLastQuestion: boolean;
-}> {
-  const session = await GameSession.findById(sessionId);
+} | null> {
+  const session = await GameSession.findOneAndUpdate(
+    {
+      _id: sessionId,
+      status: 'question_active',
+      ...(expectedIndex !== undefined ? { currentQuestionIndex: expectedIndex } : {}),
+    },
+    { $set: { status: 'question_closed' } },
+    { new: true }
+  );
   if (!session) {
-    throw AppError.notFound('Game session not found.');
+    return null;
   }
-
-  session.status = 'question_closed';
-  await session.save();
 
   const currentQId = session.questionIds[session.currentQuestionIndex];
   const question = await Question.findById(currentQId).select('+correctAnswers +explanation');
@@ -443,33 +506,7 @@ export async function closeCurrentQuestion(sessionId: string): Promise<{
   };
 }
 
-export async function finishSession(sessionId: string): Promise<{
-  session: IGameSession;
-  totalScore: number;
-  accuracy: number;
-  correctCount: number;
-  totalQuestions: number;
-  durationSeconds: number;
-}> {
-  const session = await GameSession.findById(sessionId);
-  if (!session) {
-    throw AppError.notFound('Game session not found.');
-  }
-
-  session.status = 'finished';
-  session.finishedAt = new Date();
-  const startMs = session.startedAt ? session.startedAt.getTime() : session.createdAt.getTime();
-  const durationSeconds = Math.max(1, Math.round((session.finishedAt.getTime() - startMs) / 1000));
-  session.totalDurationSeconds = durationSeconds;
-  await session.save();
-
-  // Persist official Result & PlayerResult records and recompute tournament ranks
-  try {
-    await recordSessionResults(sessionId);
-  } catch (err) {
-    logger.error({ err, sessionId }, 'Failed to record official session results');
-  }
-
+async function summariseFinished(session: IGameSession) {
   const allAnswers = await PlayerAnswer.find({ gameSessionId: session._id }).lean();
   const totalScore = allAnswers.reduce((sum, a) => sum + (a.scoreAwarded || 0), 0);
   const correctCount = allAnswers.filter((a) => a.isCorrect).length;
@@ -484,41 +521,87 @@ export async function finishSession(sessionId: string): Promise<{
     accuracy,
     correctCount,
     totalQuestions: session.questionIds.length,
-    durationSeconds,
+    durationSeconds: session.totalDurationSeconds,
   };
 }
 
+export async function finishSession(sessionId: string): Promise<{
+  session: IGameSession;
+  totalScore: number;
+  accuracy: number;
+  correctCount: number;
+  totalQuestions: number;
+  durationSeconds: number;
+}> {
+  const existing = await GameSession.findById(sessionId);
+  if (!existing) {
+    throw AppError.notFound('Game session not found.');
+  }
+  // Already finished (a timer fired twice, or the server restarted): report it, never record twice
+  if (existing.status === 'finished') {
+    return summariseFinished(existing);
+  }
+
+  const finishedAt = new Date();
+  const startMs = existing.startedAt ? existing.startedAt.getTime() : existing.createdAt.getTime();
+  const durationSeconds = Math.max(1, Math.round((finishedAt.getTime() - startMs) / 1000));
+
+  // Atomic: only the call that actually flips the status records the official results
+  const finished = await GameSession.findOneAndUpdate(
+    { _id: sessionId, status: { $ne: 'finished' } },
+    { $set: { status: 'finished', finishedAt, totalDurationSeconds: durationSeconds } },
+    { new: true }
+  );
+  if (!finished) {
+    const again = await GameSession.findById(sessionId);
+    if (!again) throw AppError.notFound('Game session not found.');
+    return summariseFinished(again);
+  }
+
+  // Persist official Result & PlayerResult records and recompute tournament ranks
+  try {
+    await recordSessionResults(sessionId);
+  } catch (err) {
+    logger.error({ err, sessionId }, 'Failed to record official session results');
+  }
+
+  return summariseFinished(finished);
+}
+
+export interface RecoverableSession {
+  sessionId: string;
+  status: GameSessionStatus;
+  questionIndex: number;
+  /** Time left on the running question (question_active only) */
+  remainingMs: number;
+}
+
 /**
- * Rehydrate active timers on server startup to handle restarts or free-tier sleep.
+ * After a restart (or a free-tier sleep) pick the running games back up. Besides a question in
+ * progress this also covers a game stopped during the short pause between questions or during the
+ * start countdown, which used to stay stuck forever.
  */
 export async function rehydrateActiveSessions(
-  onQuestionTimeout: (sessionId: string) => Promise<void>
+  recover: (info: RecoverableSession) => Promise<void>
 ) {
   try {
-    const activeSessions = await GameSession.find({
-      status: 'question_active',
+    const sessions = await GameSession.find({
+      status: { $in: ['starting', 'question_active', 'question_closed'] },
     });
 
     const now = Date.now();
-    for (const session of activeSessions) {
-      if (!session.questionDeadline) continue;
-      const remainingMs = session.questionDeadline.getTime() - now;
-
-      if (remainingMs <= 0) {
-        // Deadline passed while server was down: immediately trigger question timeout
-        logger.info({ sessionId: session._id }, 'Rehydrating expired question session');
-        await onQuestionTimeout(session._id.toString());
-      } else {
-        // Schedule timer for remaining duration
-        logger.info(
-          { sessionId: session._id, remainingMs },
-          'Rehydrating active question timer'
-        );
-        setTimeout(() => {
-          onQuestionTimeout(session._id.toString()).catch((err) =>
-            logger.error({ err, sessionId: session._id }, 'Error during rehydrated timer execution')
-          );
-        }, remainingMs);
+    for (const session of sessions) {
+      const info: RecoverableSession = {
+        sessionId: session._id.toString(),
+        status: session.status,
+        questionIndex: session.currentQuestionIndex,
+        remainingMs: session.questionDeadline ? session.questionDeadline.getTime() - now : 0,
+      };
+      logger.info(info, 'Rehydrating game session');
+      try {
+        await recover(info);
+      } catch (err) {
+        logger.error({ err, sessionId: info.sessionId }, 'Error while recovering game session');
       }
     }
   } catch (err) {

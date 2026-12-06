@@ -13,9 +13,12 @@ export const OTP_MAX_ATTEMPTS = 5; // wrong guesses before the code is burned
 export const OTP_MAX_SENDS_PER_HOUR = 5;
 const SEND_WINDOW_MS = 60 * 60 * 1000;
 
+// A dedicated key derived from the server secret, so the code hash never shares a key with JWT signing
+const OTP_HMAC_KEY = crypto.createHash('sha256').update(`otp-hmac:${env.JWT_ACCESS_SECRET}`).digest();
+
 /** Keyed hash so a leaked database row can't be turned back into a code. */
 export function hashOtp(email: string, code: string): string {
-  return crypto.createHmac('sha256', env.JWT_ACCESS_SECRET).update(`register:${email}:${code}`).digest('hex');
+  return crypto.createHmac('sha256', OTP_HMAC_KEY).update(`register:${email}:${code}`).digest('hex');
 }
 
 /** Cryptographically random 6-digit code (leading zeros kept). */
@@ -106,7 +109,15 @@ export async function verifyRegistrationOtp(emailRaw: string, code: string | und
     throw AppError.badRequest('This code has expired. Please request a new one.');
   }
 
-  if (record.attempts >= OTP_MAX_ATTEMPTS) {
+  // Count this guess BEFORE looking at it, in one atomic step that also enforces the limit.
+  // (Checking the counter first and incrementing later lets a burst of parallel requests all see
+  // "0 attempts" and brute-force a 6-digit code.)
+  const counted = await EmailOtp.findOneAndUpdate(
+    { _id: record._id, attempts: { $lt: OTP_MAX_ATTEMPTS } },
+    { $inc: { attempts: 1 } },
+    { new: true }
+  );
+  if (!counted) {
     await EmailOtp.deleteOne({ _id: record._id });
     throw AppError.badRequest('Too many incorrect attempts. Please request a new code.');
   }
@@ -116,9 +127,7 @@ export async function verifyRegistrationOtp(emailRaw: string, code: string | und
   const ok = expected.length === given.length && crypto.timingSafeEqual(expected, given);
 
   if (!ok) {
-    // $inc keeps concurrent guesses from slipping past the attempt limit
-    const updated = await EmailOtp.findOneAndUpdate({ _id: record._id }, { $inc: { attempts: 1 } }, { new: true });
-    const left = Math.max(0, OTP_MAX_ATTEMPTS - (updated?.attempts ?? OTP_MAX_ATTEMPTS));
+    const left = Math.max(0, OTP_MAX_ATTEMPTS - counted.attempts);
     if (left === 0) {
       await EmailOtp.deleteOne({ _id: record._id });
       throw AppError.badRequest('Too many incorrect attempts. Please request a new code.');

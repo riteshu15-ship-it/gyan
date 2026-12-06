@@ -2,8 +2,9 @@ import { Server as SocketIOServer } from 'socket.io';
 import type { Server as HTTPServer } from 'node:http';
 import { verifyAccessToken } from '../utils/jwt.js';
 import { logger } from '../utils/logger.js';
-import { env } from '../config/env.js';
-import { registerGameHandlers, triggerEndQuestion } from './game.handler.js';
+import { getAllowedOrigins, isOriginAllowed } from '../config/cors.js';
+import { isTokenRevoked } from '../utils/tokenRevocation.js';
+import { registerGameHandlers, recoverSession } from './game.handler.js';
 import { rehydrateActiveSessions } from '../services/game.service.js';
 import type {
   ServerToClientEvents,
@@ -37,7 +38,8 @@ export function initSocket(httpServer: HTTPServer): SocketIOServer {
     SocketData
   >(httpServer, {
     cors: {
-      origin: env.CORS_ORIGIN.split(',').map((o) => o.trim()),
+      // Same rules as the REST API (web app, Capacitor apps, local development)
+      origin: (origin, callback) => callback(null, isOriginAllowed(origin, getAllowedOrigins())),
       credentials: true,
     },
     pingTimeout: 60_000,
@@ -55,6 +57,9 @@ export function initSocket(httpServer: HTTPServer): SocketIOServer {
 
     try {
       const payload = verifyAccessToken(token);
+      if (isTokenRevoked(payload.userId, payload.iat)) {
+        return next(new Error('Invalid or expired token'));
+      }
       socket.data.userId = payload.userId;
       socket.data.role = payload.role;
       next();
@@ -97,9 +102,7 @@ export function initSocket(httpServer: HTTPServer): SocketIOServer {
   });
 
   // Rehydrate running timers from MongoDB after restart or Render sleep
-  rehydrateActiveSessions(async (sessionId) => {
-    await triggerEndQuestion(io, sessionId);
-  });
+  rehydrateActiveSessions((info) => recoverSession(io, info));
 
   logger.info('Socket.IO server initialised');
   return io;
