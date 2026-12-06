@@ -1,0 +1,14 @@
+[build]
+  base    = "frontend"
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "20"
+
+# The app uses BrowserRouter, so every path must serve index.html
+# (otherwise refreshing /dashboard or opening /verify-email links gives a 404).
+[[redirects]]
+  from   = "/*"
+  to     = "/index.html"
+  status = 200
