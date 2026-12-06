@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import * as authService from '../services/auth.service.js';
+import * as otpService from '../services/otp.service.js';
 import { env } from '../config/env.js';
 import { AppError } from '../utils/AppError.js';
 
@@ -27,6 +28,20 @@ function getRefreshCookieOptions(): {
 }
 
 /**
+ * POST /api/auth/register/send-otp
+ * Email a 6-digit verification code to someone who is about to register.
+ */
+export const sendRegistrationOtp = asyncHandler(async (req: Request, res: Response) => {
+  const { cooldownSeconds, expiresInMinutes } = await otpService.sendRegistrationOtp(req.body.email, req.body.phone);
+
+  res.status(200).json({
+    success: true,
+    message: 'Verification code sent to your email.',
+    data: { cooldownSeconds, expiresInMinutes },
+  });
+});
+
+/**
  * POST /api/auth/register
  * Register a new user account.
  */
@@ -37,7 +52,7 @@ export const register = asyncHandler(async (req: Request, res: Response) => {
 
   res.status(201).json({
     success: true,
-    message: 'Registration successful. Please verify your email.',
+    message: 'Registration successful.',
     data: {
       accessToken: tokens.accessToken,
       refreshToken: tokens.refreshToken, // Returned for native mobile secure storage

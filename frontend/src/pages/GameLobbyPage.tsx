@@ -88,8 +88,8 @@ export function GameLobbyPage() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3">
-        <div className="w-10 h-10 border-4 border-brand-blue border-t-transparent rounded-full animate-spin" />
-        <p className="text-sm font-medium text-slate-500">Connecting to tournament lobby...</p>
+        <div className="w-10 h-10 border-4 border-primary/30 border-t-transparent rounded-full animate-spin" />
+        <p className="text-sm font-medium text-ink-muted">Connecting to tournament lobby...</p>
       </div>
     );
   }
@@ -108,69 +108,69 @@ export function GameLobbyPage() {
     <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in-50 duration-200 relative pb-12">
       {/* ── 3-2-1 STARTING COUNTDOWN OVERLAY ────────────────────────── */}
       {countdown !== null && (
-        <div className="fixed inset-0 z-50 bg-navy-950/80 backdrop-blur-md flex flex-col items-center justify-center text-white">
-          <p className="text-sm font-bold uppercase tracking-widest text-brand-gold mb-2">
+        <div className="fixed inset-0 z-50 bg-hero flex flex-col items-center justify-center text-hero-on">
+          <p className="text-sm font-bold uppercase tracking-widest text-accent-text mb-2">
             Tournament Starting In
           </p>
-          <div className="text-8xl font-black font-display text-white animate-bounce">
+          <div className="text-[6rem] leading-none font-bold font-display text-hero-on animate-bounce">
             {countdown}
           </div>
-          <p className="text-xs text-slate-300 mt-4">Syncing question engines with server...</p>
+          <p className="text-xs text-ink-muted mt-4">Syncing question engines with server...</p>
         </div>
       )}
 
       {/* Header Banner */}
-      <div className="bg-gradient-to-r from-navy-900 via-navy-800 to-brand-blue rounded-3xl p-6 sm:p-8 text-white shadow-xl relative overflow-hidden">
-        <div className="absolute right-0 top-0 w-64 h-64 bg-white/5 rounded-full blur-3xl pointer-events-none" />
+      <div className=" rounded-hero p-6 sm:p-8 text-hero-on shadow-xl relative overflow-hidden bg-hero">
+        <div className="absolute right-0 top-0 w-64 h-64 bg-hero-on/5 rounded-full blur-3xl pointer-events-none" />
 
         <div className="flex flex-wrap items-center justify-between gap-4 mb-3">
           <Badge variant="warning" size="md" className="font-semibold">
             {session.competitionId.category}
           </Badge>
-          <div className="flex items-center gap-1.5 text-xs text-blue-200">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          <div className="flex items-center gap-1.5 text-xs text-hero-on/80">
+            <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
             <span>Server Authoritative Session</span>
           </div>
         </div>
 
-        <h1 className="text-2xl sm:text-4xl font-extrabold font-display leading-tight">
+        <h1 className="text-2xl sm:text-4xl font-bold font-display leading-tight">
           {session.competitionId.name}
         </h1>
 
-        <p className="text-sm text-blue-100/90 mt-1">
-          Squad Arena: <span className="font-bold text-white">{session.teamId.name}</span>
+        <p className="text-sm text-hero-on/80 mt-1">
+          Squad Arena: <span className="font-bold text-hero-on">{session.teamId.name}</span>
         </p>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-white/10">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-6 pt-6 border-t border-hero-on/10">
           <div className="flex items-center gap-2">
-            <HelpCircle className="w-4 h-4 text-brand-gold" />
+            <HelpCircle className="w-4 h-4 text-accent-text" />
             <div>
-              <p className="text-[10px] uppercase text-blue-200">Questions</p>
+              <p className="text-xs uppercase text-hero-on/80">Questions</p>
               <p className="font-bold text-sm">{session.competitionId.numberOfQuestions} Qs</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <Clock className="w-4 h-4 text-brand-gold" />
+            <Clock className="w-4 h-4 text-accent-text" />
             <div>
-              <p className="text-[10px] uppercase text-blue-200">Time / Question</p>
+              <p className="text-xs uppercase text-hero-on/80">Time / Question</p>
               <p className="font-bold text-sm">{session.competitionId.timePerQuestionSeconds}s</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <Users className="w-4 h-4 text-brand-gold" />
+            <Users className="w-4 h-4 text-accent-text" />
             <div>
-              <p className="text-[10px] uppercase text-blue-200">Squad Requirement</p>
+              <p className="text-xs uppercase text-hero-on/80">Squad Requirement</p>
               <p className="font-bold text-sm">{session.competitionId.allowedTeamSize} Players</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-brand-gold" />
+            <Sparkles className="w-4 h-4 text-accent-text" />
             <div>
-              <p className="text-[10px] uppercase text-blue-200">Status</p>
-              <p className="font-bold text-sm text-emerald-300">Live for Play</p>
+              <p className="text-xs uppercase text-hero-on/80">Status</p>
+              <p className="font-bold text-sm text-success">Live for Play</p>
             </div>
           </div>
         </div>
@@ -181,11 +181,11 @@ export function GameLobbyPage() {
         {/* Squad Roster */}
         <div className="md:col-span-2 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold font-display text-slate-900 dark:text-white flex items-center gap-2">
-              <Users className="w-5 h-5 text-brand-blue" />
+            <h2 className="text-lg font-bold font-display text-ink flex items-center gap-2">
+              <Users className="w-5 h-5 text-primary" />
               <span>Squad Check-In</span>
             </h2>
-            <span className="text-xs text-slate-500 font-medium">
+            <span className="text-xs text-ink-muted font-medium">
               {readyCount} of {session.competitionId.allowedTeamSize} ready
             </span>
           </div>
@@ -199,10 +199,10 @@ export function GameLobbyPage() {
               return (
                 <div
                   key={member.userId}
-                  className={`flex items-center justify-between p-4 rounded-2xl border transition-all ${
+                  className={`flex items-center justify-between p-4 rounded-card border transition-all ${
                     isReady
-                      ? 'border-emerald-300 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20 shadow-sm'
-                      : 'border-slate-200 dark:border-slate-800 glass'
+                      ? 'border-success/40 bg-success-soft shadow-sm'
+                      : 'border-line glass'
                   }`}
                 >
                   <div className="flex items-center gap-3">
@@ -211,11 +211,11 @@ export function GameLobbyPage() {
                         src={member.avatar}
                         name={member.name}
                         size="md"
-                        className="w-10 h-10 rounded-xl"
+                        className="w-10 h-10 rounded-card"
                       />
                       {isLeaderMember && (
                         <span
-                          className="absolute -top-1 -right-1 bg-amber-500 text-white rounded-full p-0.5"
+                          className="absolute -top-1 -right-1 bg-accent text-accent-on rounded-full p-0.5"
                           title="Squad Leader"
                         >
                           <ShieldCheck className="w-3 h-3" />
@@ -225,16 +225,16 @@ export function GameLobbyPage() {
 
                     <div>
                       <div className="flex items-center gap-1.5">
-                        <p className="font-semibold text-sm text-slate-900 dark:text-white">
+                        <p className="font-semibold text-sm text-ink ">
                           {member.name}
                         </p>
                         {isMe && (
-                          <span className="text-[10px] font-bold text-brand-blue bg-blue-100 dark:bg-blue-950 px-1.5 py-0.5 rounded-md">
+                          <span className="text-xs font-bold text-primary bg-info-soft px-1.5 py-0.5 rounded-md">
                             You
                           </span>
                         )}
                       </div>
-                      <p className="text-[11px] text-slate-600 dark:text-slate-400 capitalize">
+                      <p className="text-xs text-ink-muted capitalize">
                         {isLeaderMember ? 'Squad Leader' : 'Team Member'}
                       </p>
                     </div>
@@ -277,7 +277,7 @@ export function GameLobbyPage() {
               <Button
                 variant="secondary"
                 size="lg"
-                className="w-full sm:w-auto bg-emerald-600 hover:bg-emerald-700 text-white"
+                className="w-full sm:w-auto bg-success hover:bg-success/90 text-surface"
                 onClick={startGame}
                 disabled={!canStart}
                 leftIcon={<Play className="w-4 h-4 fill-current" />}
@@ -288,7 +288,7 @@ export function GameLobbyPage() {
           </div>
 
           {isLeader && !canStart && (
-            <p className="text-xs text-amber-600 dark:text-amber-400 flex items-center gap-1.5 mt-1">
+            <p className="text-xs text-accent-text flex items-center gap-1.5 mt-1">
               <AlertCircle className="w-3.5 h-3.5" />
               <span>
                 All {session.competitionId.allowedTeamSize} squad members must join before you can start.
@@ -299,48 +299,48 @@ export function GameLobbyPage() {
 
         {/* Tournament Rules Card */}
         <div className="space-y-4">
-          <h2 className="text-lg font-bold font-display text-slate-900 dark:text-white flex items-center gap-2">
-            <Trophy className="w-5 h-5 text-brand-gold" />
+          <h2 className="text-lg font-bold font-display text-ink flex items-center gap-2">
+            <Trophy className="w-5 h-5 text-accent-text" />
             <span>Rules of Play</span>
           </h2>
 
-          <Card className="p-5 glass border-slate-200 dark:border-slate-800 rounded-2xl space-y-4 text-xs text-slate-600 dark:text-slate-300">
+          <Card className="p-5 glass border-line rounded-card space-y-4 text-xs text-ink-muted ">
             <div className="space-y-1.5">
-              <p className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-brand-blue" />
+              <p className="font-bold text-ink flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                 Individual Accountability
               </p>
-              <p className="text-slate-500 text-[11px] leading-relaxed">
+              <p className="text-ink-muted text-xs leading-relaxed">
                 Every player submits their own answers. The squad leader cannot answer on your behalf.
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <p className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-brand-blue" />
+              <p className="font-bold text-ink flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                 First Submission Locked
               </p>
-              <p className="text-slate-500 text-[11px] leading-relaxed">
+              <p className="text-ink-muted text-xs leading-relaxed">
                 Answers are immediately locked upon selection and cannot be changed.
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <p className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-brand-blue" />
+              <p className="font-bold text-ink flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                 Speed Bonus
               </p>
-              <p className="text-slate-500 text-[11px] leading-relaxed">
+              <p className="text-ink-muted text-xs leading-relaxed">
                 Correct answers submitted faster earn an additional server-recorded speed bonus.
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <p className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-brand-blue" />
+              <p className="font-bold text-ink flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                 Single Device Policy
               </p>
-              <p className="text-slate-500 text-[11px] leading-relaxed">
+              <p className="text-ink-muted text-xs leading-relaxed">
                 Logging in from another browser will supersede and disconnect your session immediately.
               </p>
             </div>

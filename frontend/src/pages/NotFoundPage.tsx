@@ -7,15 +7,15 @@ export function NotFoundPage() {
 
   return (
     <div className="app-bg flex flex-col items-center justify-center p-4 text-center">
-      <div className="w-16 h-16 rounded-3xl bg-amber-500/10 dark:bg-amber-500/20 text-amber-500 flex items-center justify-center mb-6">
+      <div className="w-16 h-16 rounded-hero bg-accent-soft text-accent-text flex items-center justify-center mb-6">
         <AlertTriangle className="w-8 h-8" />
       </div>
 
-      <h1 className="text-4xl font-extrabold font-display tracking-tight text-slate-900 dark:text-white">
+      <h1 className="text-4xl font-bold font-display tracking-tight text-ink ">
         404 — Page Not Found
       </h1>
 
-      <p className="mt-3 text-slate-500 dark:text-slate-400 max-w-md text-sm">
+      <p className="mt-3 text-ink-muted max-w-md text-sm">
         The competition track, game lobby, or resource you are looking for does not exist or has been relocated.
       </p>
 

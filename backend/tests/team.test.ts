@@ -86,6 +86,8 @@ describe('Phase 2: Teams, Social & Security Logic Tests', () => {
 
       // Registration Closed -> Live
       expect(isValidTransition('Registration Closed', 'Live')).toBe(true);
+      // Registration Closed -> Registration Open (reopen after extending the deadline)
+      expect(isValidTransition('Registration Closed', 'Registration Open')).toBe(true);
 
       // Live -> Completed
       expect(isValidTransition('Live', 'Completed')).toBe(true);

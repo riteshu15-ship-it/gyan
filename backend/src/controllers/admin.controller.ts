@@ -43,53 +43,39 @@ export const toggleUserStatus = asyncHandler(async (req: Request, res: Response)
   res.status(200).json({ success: true, data: result });
 });
 
+export const listManagedCompetitions = asyncHandler(async (req: Request, res: Response) => {
+  const list = await adminService.listManagedCompetitions(req.user!);
+  res.status(200).json({ success: true, data: list });
+});
+
 export const createCompetition = asyncHandler(async (req: Request, res: Response) => {
-  const comp = await adminService.createAdminCompetition(
-    req.user!.userId,
-    req.body,
-    req.ip
-  );
+  const comp = await adminService.createAdminCompetition(req.user!, req.body, req.ip);
   res.status(201).json({ success: true, data: comp });
 });
 
 export const updateCompetition = asyncHandler(async (req: Request, res: Response) => {
   const id = req.params.id as string;
-  const comp = await adminService.updateAdminCompetition(
-    req.user!.userId,
-    id,
-    req.body,
-    req.ip
-  );
+  const comp = await adminService.updateAdminCompetition(req.user!, id, req.body, req.ip);
   res.status(200).json({ success: true, data: comp });
 });
 
 export const updateCompetitionStatus = asyncHandler(async (req: Request, res: Response) => {
   const id = req.params.id as string;
   const { status } = req.body;
-  const comp = await adminService.updateCompetitionStatus(
-    req.user!.userId,
-    id,
-    status,
-    req.ip
-  );
+  const comp = await adminService.updateCompetitionStatus(req.user!, id, status, req.ip);
   res.status(200).json({ success: true, data: comp });
 });
 
 export const assignQuestions = asyncHandler(async (req: Request, res: Response) => {
   const id = req.params.id as string;
   const { questionIds } = req.body;
-  const result = await adminService.assignQuestionsToCompetition(
-    req.user!.userId,
-    id,
-    questionIds,
-    req.ip
-  );
+  const result = await adminService.assignQuestionsToCompetition(req.user!, id, questionIds, req.ip);
   res.status(200).json({ success: true, data: result });
 });
 
 export const getCompetitionQuestions = asyncHandler(async (req: Request, res: Response) => {
   const id = req.params.id as string;
-  const questions = await adminService.getCompetitionQuestions(id);
+  const questions = await adminService.getCompetitionQuestions(req.user!, id);
   res.status(200).json({ success: true, data: questions });
 });
 

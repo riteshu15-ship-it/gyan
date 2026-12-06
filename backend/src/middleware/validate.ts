@@ -1,5 +1,5 @@
 import type { Request, Response, NextFunction } from 'express';
-import { ZodSchema, ZodError } from 'zod';
+import { ZodType, ZodError } from 'zod';
 
 /**
  * Which part of the request to validate.
@@ -15,7 +15,7 @@ type ValidationSource = 'body' | 'query' | 'params';
  * On success, replaces the request property with the parsed (typed, stripped) value.
  * On failure, returns a 400 response with structured error details.
  */
-export function validate(schema: ZodSchema, source: ValidationSource = 'body') {
+export function validate(schema: ZodType, source: ValidationSource = 'body') {
   return (req: Request, res: Response, next: NextFunction): void => {
     const data = req[source];
     const result = schema.safeParse(data);

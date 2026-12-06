@@ -110,12 +110,12 @@ export function AdminUsersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-line ">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold font-display text-slate-900 dark:text-white">
+          <h1 className="text-2xl sm:text-3xl font-bold font-display text-ink ">
             Users & Role Permissions
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs sm:text-sm text-ink-muted mt-1">
             Browse participants, manage statuses, and grant administrative privileges.
           </p>
         </div>
@@ -124,13 +124,13 @@ export function AdminUsersPage() {
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-center gap-3">
         <form onSubmit={handleSearchSubmit} className="flex-1 w-full relative">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-600 dark:text-slate-400" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-ink-muted " />
           <input
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name, email or phone..."
-            className="w-full h-10 pl-10 pr-4 rounded-xl border border-slate-200 dark:border-slate-800 glass text-xs focus:outline-none focus:ring-1 focus:ring-brand-blue"
+            className="w-full h-10 pl-10 pr-4 rounded-card border border-line glass text-xs focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </form>
 
@@ -165,13 +165,13 @@ export function AdminUsersPage() {
         <TableBody>
           {loading ? (
             <TableRow>
-              <TableCell colSpan={6} className="text-center py-8 text-slate-600 dark:text-slate-400">
+              <TableCell colSpan={6} className="text-center py-8 text-ink-muted ">
                 Loading users...
               </TableCell>
             </TableRow>
           ) : users.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={6} className="text-center py-8 text-slate-600 dark:text-slate-400">
+              <TableCell colSpan={6} className="text-center py-8 text-ink-muted ">
                 No users found matching search criteria.
               </TableCell>
             </TableRow>
@@ -180,17 +180,17 @@ export function AdminUsersPage() {
             <TableRow key={u._id}>
               <TableCell>
                 <div>
-                  <p className="font-semibold text-slate-900 dark:text-white">
+                  <p className="font-semibold text-ink ">
                     {u.name}
                   </p>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-400">
+                  <p className="text-xs text-ink-muted ">
                     Joined {new Date(u.createdAt).toLocaleDateString()}
                   </p>
                 </div>
               </TableCell>
-              <TableCell className="text-xs text-slate-600 dark:text-slate-300">
+              <TableCell className="text-xs text-ink-muted ">
                 <p>{u.email}</p>
-                {u.phone && <p className="text-slate-600 dark:text-slate-400">{u.phone}</p>}
+                {u.phone && <p className="text-ink-muted ">{u.phone}</p>}
               </TableCell>
               <TableCell>
                 <Badge
@@ -215,7 +215,7 @@ export function AdminUsersPage() {
                     {u.educationLevel}
                   </Badge>
                 ) : (
-                  <span className="text-xs text-slate-500">—</span>
+                  <span className="text-xs text-ink-muted">—</span>
                 )}
               </TableCell>
               <TableCell>
@@ -247,7 +247,7 @@ export function AdminUsersPage() {
                     size="sm"
                     variant={u.isActive ? 'ghost' : 'secondary'}
                     onClick={() => handleToggleStatus(u)}
-                    className={u.isActive ? 'text-rose-600 hover:bg-rose-50' : 'text-emerald-600'}
+                    className={u.isActive ? 'text-danger-text hover:bg-danger-soft' : 'text-success'}
                     title={u.isActive ? 'Disable user' : 'Enable user'}
                   >
                     {u.isActive ? <UserX className="w-3.5 h-3.5" /> : <UserCheck className="w-3.5 h-3.5" />}

@@ -1,3 +1,4 @@
+import { isTextQuestionType } from '../utils/answerMatch.js';
 import mongoose from 'mongoose';
 import { Question, type IQuestion, type QuestionType, type QuestionDifficulty } from '../models/Question.js';
 import { CompetitionQuestion } from '../models/CompetitionQuestion.js';
@@ -43,11 +44,16 @@ export async function getSharedAuthorIds() {
 }
 
 export async function createQuestion(adminId: string, data: CreateQuestionInput, ipAddress?: string) {
-  // Validate correct answers exist in options
-  const optionIds = new Set(data.options.map((o) => o.id));
-  for (const ans of data.correctAnswers) {
-    if (!optionIds.has(ans)) {
-      throw AppError.badRequest(`Correct answer option "${ans}" does not exist in options list.`);
+  const typed = isTextQuestionType(data.type);
+
+  // Choice questions: every correct answer must be one of the options.
+  // Typed questions have no options; correctAnswers is the list of accepted answers.
+  if (!typed) {
+    const optionIds = new Set(data.options.map((o) => o.id));
+    for (const ans of data.correctAnswers) {
+      if (!optionIds.has(ans)) {
+        throw AppError.badRequest(`Correct answer option "${ans}" does not exist in options list.`);
+      }
     }
   }
 
@@ -180,6 +186,10 @@ export async function updateQuestion(
 
   if (updates.options) {
     question.options = updates.options;
+  }
+  if (updates.type && isTextQuestionType(updates.type)) {
+    // A typed question never has options
+    question.options = [];
   }
   if (updates.correctAnswers) {
     question.correctAnswers = updates.correctAnswers;

@@ -51,6 +51,8 @@ export interface User {
   guardianEmail?: string;
   guardianConsentAt?: string;
   isActive: boolean;
+  /** Appear as "Anonymous player" on public leaderboards */
+  hideFromLeaderboards?: boolean;
   lastLoginAt?: string;
   createdAt: string;
   updatedAt: string;
@@ -85,6 +87,8 @@ export interface RegisterData {
   guardianPhone?: string;
   guardianEmail?: string;
   guardianConsent?: boolean;
+  /** 6-digit code emailed by POST /auth/register/send-otp */
+  otp: string;
 }
 
 // ── API Envelope ──────────────────────────────
@@ -524,6 +528,8 @@ export interface SoloReviewItem {
   correctAnswers: string[];
   explanation?: string;
   selectedOptions: string[];
+  /** What the student typed (text_answer / fill_blank questions) */
+  typedAnswer?: string;
   isCorrect: boolean;
   unanswered: boolean;
   scoreAwarded: number;
@@ -600,6 +606,7 @@ export interface QuizAnalytics {
     correct: number;
     correctRate: number | null;
     avgTimeSeconds: number | null;
+    quality?: 'not_enough_data' | 'check_answer_key' | 'very_hard' | 'very_easy' | 'often_skipped' | 'ok';
   }[];
 }
 

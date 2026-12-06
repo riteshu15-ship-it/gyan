@@ -45,7 +45,6 @@ const subjectSchema = new Schema<ISubject>(
   }
 );
 
-subjectSchema.index({ code: 1 }, { unique: true });
 subjectSchema.index({ isActive: 1 });
 
 export const Subject: Model<ISubject> = mongoose.model<ISubject>('Subject', subjectSchema);

@@ -68,18 +68,18 @@ export function StudioQuizzesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-3 dark:border-slate-800 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 border-b border-line pb-3 sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-display text-2xl font-extrabold text-slate-900 dark:text-white sm:text-3xl">
+          <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">
             {isModerator && showAll ? 'All quizzes' : 'My quizzes'}
           </h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+          <p className="mt-1 text-sm text-ink-muted ">
             Build quizzes, share the join code with your class, and see exactly where students struggle.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {isModerator && (
-            <label className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200">
+            <label className="flex items-center gap-2 text-sm font-medium text-ink-body ">
               <input type="checkbox" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} className="h-4 w-4 rounded" />
               Show everyone’s quizzes
             </label>
@@ -107,16 +107,16 @@ export function StudioQuizzesPage() {
                     {q.visibility === 'unlisted' && <Badge size="sm">Private</Badge>}
                     {!mine && q.createdBy?.name && <Badge size="sm">by {q.createdBy.name}</Badge>}
                   </div>
-                  <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">{q.title}</h2>
+                  <h2 className="font-display text-lg font-bold text-ink ">{q.title}</h2>
                   <div className="grid grid-cols-3 gap-2 pt-1 text-center">
                     {[
                       ['Questions', q.questionCount],
                       ['Players', q.playerCount],
                       ['Avg accuracy', percent(q.avgAccuracy)],
                     ].map(([label, value]) => (
-                      <div key={label as string} className="rounded-xl bg-slate-900/[0.04] py-2 dark:bg-white/5">
-                        <p className="font-display text-lg font-extrabold text-slate-900 dark:text-white">{value}</p>
-                        <p className="text-[11px] text-slate-600 dark:text-slate-300">{label}</p>
+                      <div key={label as string} className="rounded-card bg-surface-muted py-2 ">
+                        <p className="font-display text-lg font-bold text-ink ">{value}</p>
+                        <p className="text-xs text-ink-muted ">{label}</p>
                       </div>
                     ))}
                   </div>
@@ -124,7 +124,7 @@ export function StudioQuizzesPage() {
                     <button
                       type="button"
                       onClick={() => copyCode(q.joinCode!)}
-                      className="inline-flex items-center gap-2 rounded-xl bg-electric-500/10 px-3 py-1.5 font-mono text-sm font-bold tracking-widest text-electric-700 hover:bg-electric-500/20 dark:text-sky-200"
+                      className="inline-flex items-center gap-2 rounded-card bg-primary-soft px-3 py-1.5 font-mono text-sm font-bold tracking-widest text-primary hover:bg-primary-soft "
                       aria-label={`Copy join code ${q.joinCode}`}
                     >
                       {q.joinCode} <Copy className="h-3.5 w-3.5" aria-hidden />
@@ -133,10 +133,10 @@ export function StudioQuizzesPage() {
                 </div>
 
                 <div className="flex flex-wrap gap-2">
-                  <Link to={`/studio/quizzes/${q._id}`} className="glass inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
+                  <Link to={`/studio/quizzes/${q._id}`} className="glass inline-flex h-9 items-center gap-1.5 rounded-card px-3 text-sm font-semibold text-ink ">
                     <Pencil className="h-3.5 w-3.5" aria-hidden /> Edit
                   </Link>
-                  <Link to={`/studio/quizzes/${q._id}/results`} className="glass inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
+                  <Link to={`/studio/quizzes/${q._id}/results`} className="glass inline-flex h-9 items-center gap-1.5 rounded-card px-3 text-sm font-semibold text-ink ">
                     <BarChart3 className="h-3.5 w-3.5" aria-hidden /> Results
                   </Link>
                   {q.questionCount > 0 && (
@@ -156,7 +156,7 @@ export function StudioQuizzesPage() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="text-rose-600"
+                      className="text-danger-text"
                       aria-label={`Delete ${q.title}`}
                       onClick={() => window.confirm(`Delete “${q.title}”? This cannot be undone.`) && remove.mutate(q._id)}
                     >

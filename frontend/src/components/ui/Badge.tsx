@@ -9,20 +9,15 @@ import { cn } from '@/lib/utils';
  * ───────────────────────────────────────────── */
 
 const variantStyles = {
-  default:
-    'bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200',
-  success:
-    'bg-emerald-500/15 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300',
-  warning:
-    'bg-amber-400/20 text-amber-900 dark:bg-amber-400/20 dark:text-amber-300',
-  error:
-    'bg-rose-500/15 text-rose-800 dark:bg-rose-500/20 dark:text-rose-300',
-  info:
-    'bg-electric-50 text-electric-700 dark:bg-electric-500/20 dark:text-sky-200',
+  default: 'bg-surface-muted text-ink-body',
+  success: 'bg-success-soft text-success',
+  warning: 'bg-warning-soft text-warning',
+  error: 'bg-danger-soft text-danger-text',
+  info: 'bg-info-soft text-info',
 } as const;
 
 const sizeStyles = {
-  sm: 'px-2 py-0.5 text-[11px]',
+  sm: 'px-2 py-0.5 text-xs',
   md: 'px-2.5 py-1 text-xs',
 } as const;
 

@@ -9,7 +9,7 @@ import { cn, getInitials } from '@/lib/utils';
  * ───────────────────────────────────────────── */
 
 const sizeStyles = {
-  xs: 'h-6 w-6 text-[10px]',
+  xs: 'h-6 w-6 text-xs',
   sm: 'h-8 w-8 text-xs',
   md: 'h-10 w-10 text-sm',
   lg: 'h-12 w-12 text-base',
@@ -31,7 +31,7 @@ export function Avatar({ src, name, size = 'md', className, ...props }: AvatarPr
       aria-label={name}
       className={cn(
         'relative inline-flex shrink-0 items-center justify-center rounded-full',
-        'bg-brand-blue/10 font-semibold text-brand-blue',
+        'bg-primary-soft font-semibold text-primary',
         'select-none overflow-hidden',
         sizeStyles[size],
         className,

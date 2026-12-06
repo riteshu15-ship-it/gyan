@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { authenticate, authorize } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 import * as questionController from '../controllers/question.controller.js';
+import { uploadCsv } from '../middleware/upload.js';
 import {
   createQuestionSchema,
   updateQuestionSchema,
@@ -14,6 +15,11 @@ const router = Router();
 router.use(authenticate, authorize('teacher', 'admin', 'superAdmin'));
 
 router.get('/', questionController.getQuestionBank);
+
+// Bulk import (CSV). Static paths must come before '/:id'.
+router.get('/import/template', questionController.downloadImportTemplate);
+router.post('/import', uploadCsv.single('file'), questionController.importQuestions);
+
 router.get('/:id', questionController.getQuestionById);
 
 // Create: any staff role. Update/delete: owner or admin (enforced in the service).

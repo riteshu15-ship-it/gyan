@@ -2,9 +2,10 @@ import { Router } from 'express';
 import * as authController from '../controllers/auth.controller.js';
 import { validate } from '../middleware/validate.js';
 import { authenticate } from '../middleware/auth.js';
-import { authLimiter, strictLimiter } from '../middleware/rateLimiter.js';
+import { authLimiter, otpLimiter, strictLimiter } from '../middleware/rateLimiter.js';
 import {
   registerSchema,
+  sendOtpSchema,
   loginSchema,
   verifyEmailSchema,
   forgotPasswordSchema,
@@ -14,6 +15,7 @@ import {
 const router = Router();
 
 // Public routes
+router.post('/register/send-otp', otpLimiter, validate(sendOtpSchema), authController.sendRegistrationOtp);
 router.post('/register', authLimiter, validate(registerSchema), authController.register);
 router.post('/login', authLimiter, validate(loginSchema), authController.login);
 router.post('/refresh-token', authController.refreshToken);

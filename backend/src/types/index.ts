@@ -30,6 +30,14 @@ export interface IUser extends Document {
   guardianEmail?: string;
   guardianConsentAt?: Date;
   isActive: boolean;
+  /** Consecutive wrong passwords since the last good login (login lockout) */
+  failedLoginAttempts: number;
+  /** While in the future, logins are refused */
+  lockUntil?: Date;
+  /** Privacy: when true the user never appears by name on public leaderboards */
+  hideFromLeaderboards: boolean;
+  /** Set when the user deleted their account; PII has been erased */
+  deletedAt?: Date;
   /** Who created this account (set when a superAdmin adds a teacher) */
   createdBy?: Types.ObjectId;
   lastLoginAt?: Date;
@@ -64,6 +72,7 @@ export interface PublicUser {
   guardianEmail?: string;
   guardianConsentAt?: string;
   isActive: boolean;
+  hideFromLeaderboards: boolean;
   lastLoginAt?: string;
   createdAt: string;
   updatedAt: string;

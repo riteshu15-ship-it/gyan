@@ -138,23 +138,23 @@ export function SupportPage() {
   return (
     <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in-50 duration-300 pb-20">
       {/* ── HERO BANNER ────────────────────────────────────────── */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-navy-900 via-navy-800 to-brand-blue text-white p-6 sm:p-10 shadow-xl border border-white/10">
-        <div className="absolute top-0 right-0 w-96 h-96 bg-brand-gold/10 rounded-full blur-3xl pointer-events-none" />
+      <section className="relative overflow-hidden rounded-hero text-hero-on p-6 sm:p-10 shadow-xl border border-hero-on/10 bg-hero">
+        <div className="absolute top-0 right-0 w-96 h-96 bg-hero-on/5 rounded-full pointer-events-none" />
         <div className="relative z-10 max-w-3xl space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-md text-xs font-semibold text-amber-300 border border-amber-300/20">
-            <Sparkles className="w-3.5 h-3.5 text-brand-gold" />
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-hero-on/10 text-xs font-semibold text-hero-on border border-hero-on/30">
+            <Sparkles className="w-3.5 h-3.5" />
             <span>विद्या ददाति विनयं | ज्ञानं परमं भूषणम्</span>
           </div>
 
-          <h1 className="text-2xl sm:text-4xl font-extrabold tracking-tight font-display">
+          <h1 className="text-2xl sm:text-4xl font-bold tracking-tight font-display">
             Support Future Scholars & Quiz Champions
           </h1>
 
-          <p className="text-base sm:text-lg font-medium text-sky-100">
+          <p className="text-base sm:text-lg font-medium text-hero-on/80">
             "Kaun Banega Gyanwan Vivekvan Gunwan" — Junior KG se PhD Tak
           </p>
 
-          <p className="text-xs sm:text-sm text-sky-200/80 leading-relaxed max-w-2xl">
+          <p className="text-xs sm:text-sm text-hero-on/80 leading-relaxed max-w-2xl">
             100% of your generous Shagun contributions go directly towards student scholarship prize pools, tamper-proof academic certificates, server hosting, and providing equitable quiz opportunities for underprivileged young minds across India.
           </p>
         </div>
@@ -165,11 +165,11 @@ export function SupportPage() {
         {/* Left Column: Shagun Amount & Details (7 cols) */}
         <div className="lg:col-span-7 space-y-6">
           {/* Card: Select Shagun Contribution */}
-          <Card className="p-6 glass shadow-sm rounded-2xl space-y-6">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+          <Card className="p-6 glass shadow-sm rounded-card space-y-6">
+            <div className="flex items-center justify-between pb-3 border-b border-line ">
               <div className="flex items-center gap-2">
-                <Gift className="w-5 h-5 text-brand-gold" />
-                <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+                <Gift className="w-5 h-5 text-accent-text" />
+                <h2 className="text-lg font-bold text-ink ">
                   Choose Auspicious Shagun
                 </h2>
               </div>
@@ -187,20 +187,20 @@ export function SupportPage() {
                     key={preset.amount}
                     type="button"
                     onClick={() => handleSelectPreset(preset.amount)}
-                    className={`flex flex-col items-start p-3.5 rounded-xl border transition-all text-left ${
+                    className={`flex flex-col items-start p-3.5 rounded-card border transition-all text-left ${
                       isSelected
-                        ? 'border-brand-blue bg-blue-50/60 dark:bg-blue-950/40 text-brand-blue ring-2 ring-brand-blue/20 shadow-sm'
-                        : 'border-slate-200 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 glass text-slate-700 dark:text-slate-300'
+                        ? 'border-primary/30 bg-info-soft text-primary ring-2 ring-primary/20 shadow-sm'
+                        : 'border-line hover:border-line-strong glass text-ink-body '
                     }`}
                   >
-                    <span className="font-extrabold text-base tracking-tight flex items-center">
+                    <span className="font-bold text-base tracking-tight flex items-center">
                       <IndianRupee className="w-3.5 h-3.5 mr-0.5 inline" />
                       {preset.amount}
                     </span>
-                    <span className="text-xs font-semibold mt-0.5 text-slate-900 dark:text-slate-100">
+                    <span className="text-xs font-semibold mt-0.5 text-ink ">
                       {preset.label.split(' ')[1] || 'Shagun'}
                     </span>
-                    <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-1 line-clamp-1">
+                    <span className="text-xs text-ink-muted mt-1 line-clamp-1">
                       {preset.desc}
                     </span>
                   </button>
@@ -210,11 +210,11 @@ export function SupportPage() {
 
             {/* Custom Amount Field */}
             <div className="space-y-2 pt-1">
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+              <label className="text-xs font-bold text-ink-body uppercase tracking-wider">
                 Or Enter Custom Shagun Amount (INR)
               </label>
-              <div className="relative rounded-xl shadow-sm">
-                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-600 dark:text-slate-400">
+              <div className="relative rounded-card shadow-sm">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-ink-muted ">
                   <IndianRupee className="w-5 h-5 font-bold" />
                 </div>
                 <input
@@ -222,9 +222,9 @@ export function SupportPage() {
                   value={customAmount}
                   onChange={handleCustomInputChange}
                   placeholder="e.g. 501"
-                  className="block w-full pl-10 pr-16 py-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-900 dark:text-white font-bold text-lg focus:outline-none focus:ring-2 focus:ring-brand-blue/30 focus:border-brand-blue"
+                  className="block w-full pl-10 pr-16 py-3 rounded-card border border-line bg-surface text-ink font-bold text-lg focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/30"
                 />
-                <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-xs font-semibold text-slate-600 dark:text-slate-400">
+                <div className="absolute inset-y-0 right-0 pr-3.5 flex items-center pointer-events-none text-xs font-semibold text-ink-muted ">
                   INR
                 </div>
               </div>
@@ -232,7 +232,7 @@ export function SupportPage() {
 
             {/* Note / Purpose Selection */}
             <div className="space-y-2">
-              <label className="text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
+              <label className="text-xs font-bold text-ink-body uppercase tracking-wider">
                 Purpose / Message on UPI Screen
               </label>
               <input
@@ -241,23 +241,23 @@ export function SupportPage() {
                 maxLength={60}
                 onChange={(e) => setDonorNote(e.target.value)}
                 placeholder="e.g. Shagun for student prize fund"
-                className="block w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 text-slate-800 dark:text-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/30 focus:border-brand-blue"
+                className="block w-full px-3.5 py-2.5 rounded-card border border-line bg-surface text-ink text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/30"
               />
             </div>
 
             {/* Direct UPI ID Pill with Copy Button */}
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="p-4 rounded-card bg-surface-muted border border-line flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="space-y-0.5">
-                <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                <div className="text-xs font-bold text-ink-muted uppercase tracking-wider">
                   Official Verified VPA / UPI ID
                 </div>
-                <div className="font-mono font-bold text-base text-slate-900 dark:text-white flex items-center gap-1.5">
+                <div className="font-mono font-bold text-base text-ink flex items-center gap-1.5">
                   <span>{upiId}</span>
-                  <Badge variant="success" className="text-[10px] py-0 px-1.5">
+                  <Badge variant="success" className="text-xs py-0 px-1.5">
                     Verified
                   </Badge>
                 </div>
-                <div className="text-xs text-slate-500">
+                <div className="text-xs text-ink-muted">
                   Beneficiary: {payeeName}
                 </div>
               </div>
@@ -270,7 +270,7 @@ export function SupportPage() {
               >
                 {copiedKey === 'upiId' ? (
                   <>
-                    <Check className="w-3.5 h-3.5 mr-1 text-emerald-600" />
+                    <Check className="w-3.5 h-3.5 mr-1 text-success" />
                     Copied!
                   </>
                 ) : (
@@ -284,36 +284,36 @@ export function SupportPage() {
           </Card>
 
           {/* Card: Direct Bank Wire (NEFT / RTGS / IMPS) */}
-          <Card className="p-6 glass shadow-sm rounded-2xl space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+          <Card className="p-6 glass shadow-sm rounded-card space-y-5">
+            <div className="flex items-center justify-between pb-3 border-b border-line ">
               <div className="flex items-center gap-2">
-                <Building2 className="w-5 h-5 text-brand-blue" />
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                <Building2 className="w-5 h-5 text-primary" />
+                <h3 className="text-base font-bold text-ink ">
                   Direct Bank Wire (NEFT / RTGS / IMPS)
                 </h3>
               </div>
-              <span className="text-xs text-slate-500">For institutions & trusts</span>
+              <span className="text-xs text-ink-muted">For institutions & trusts</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800/80 space-y-1">
-                <div className="text-xs text-slate-500 font-medium">Account Name</div>
-                <div className="font-semibold text-slate-900 dark:text-white">
+              <div className="p-3.5 rounded-card bg-surface-muted border border-line space-y-1">
+                <div className="text-xs text-ink-muted font-medium">Account Name</div>
+                <div className="font-semibold text-ink ">
                   {bankDetails.accountHolder}
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800/80 space-y-1">
-                <div className="text-xs text-slate-500 font-medium">Bank & Branch</div>
-                <div className="font-semibold text-slate-900 dark:text-white">
+              <div className="p-3.5 rounded-card bg-surface-muted border border-line space-y-1">
+                <div className="text-xs text-ink-muted font-medium">Bank & Branch</div>
+                <div className="font-semibold text-ink ">
                   {bankDetails.bankName}, {bankDetails.branch}
                 </div>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+              <div className="p-3.5 rounded-card bg-surface-muted border border-line flex items-center justify-between">
                 <div>
-                  <div className="text-xs text-slate-500 font-medium">Account Number</div>
-                  <div className="font-mono font-bold text-slate-900 dark:text-white">
+                  <div className="text-xs text-ink-muted font-medium">Account Number</div>
+                  <div className="font-mono font-bold text-ink ">
                     {bankDetails.accountNumber}
                   </div>
                 </div>
@@ -329,17 +329,17 @@ export function SupportPage() {
                   }
                 >
                   {copiedKey === 'accNum' ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <Check className="w-3.5 h-3.5 text-success" />
                   ) : (
-                    <Copy className="w-3.5 h-3.5 text-slate-500" />
+                    <Copy className="w-3.5 h-3.5 text-ink-muted" />
                   )}
                 </Button>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+              <div className="p-3.5 rounded-card bg-surface-muted border border-line flex items-center justify-between">
                 <div>
-                  <div className="text-xs text-slate-500 font-medium">IFSC Code</div>
-                  <div className="font-mono font-bold text-slate-900 dark:text-white">
+                  <div className="text-xs text-ink-muted font-medium">IFSC Code</div>
+                  <div className="font-mono font-bold text-ink ">
                     {bankDetails.ifsc}
                   </div>
                 </div>
@@ -351,9 +351,9 @@ export function SupportPage() {
                   }
                 >
                   {copiedKey === 'ifsc' ? (
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
+                    <Check className="w-3.5 h-3.5 text-success" />
                   ) : (
-                    <Copy className="w-3.5 h-3.5 text-slate-500" />
+                    <Copy className="w-3.5 h-3.5 text-ink-muted" />
                   )}
                 </Button>
               </div>
@@ -363,32 +363,32 @@ export function SupportPage() {
 
         {/* Right Column: Dynamic QR Code & Payment Intents (5 cols) */}
         <div className="lg:col-span-5 space-y-6">
-          <Card className="p-6 glass shadow-lg rounded-2xl flex flex-col items-center text-center space-y-5">
-            <div className="w-full flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
-              <span className="text-xs font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-                <QrCode className="w-4 h-4 text-brand-blue" />
+          <Card className="p-6 glass shadow-lg rounded-card flex flex-col items-center text-center space-y-5">
+            <div className="w-full flex items-center justify-between pb-2 border-b border-line ">
+              <span className="text-xs font-bold text-ink-muted uppercase tracking-wider flex items-center gap-1.5">
+                <QrCode className="w-4 h-4 text-primary" />
                 Scan & Pay via any UPI App
               </span>
-              <span className="text-xs font-extrabold text-brand-blue">
+              <span className="text-xs font-bold text-primary">
                 ₹{customAmount || '501'}
               </span>
             </div>
 
             {/* Dynamic QR Code Canvas */}
-            <div className="relative p-4 bg-white rounded-2xl border-2 border-slate-200 shadow-inner flex items-center justify-center dark:border-white/10">
+            <div className="relative p-4 bg-surface rounded-card border-2 border-line shadow-inner flex items-center justify-center ">
               {loading || qrLoading ? (
                 <div className="w-60 h-60 flex flex-col items-center justify-center space-y-2">
-                  <Skeleton className="w-56 h-56 rounded-xl" />
+                  <Skeleton className="w-56 h-56 rounded-card" />
                 </div>
               ) : qrData?.qrCodeDataUrl ? (
                 <img
                   src={qrData.qrCodeDataUrl}
                   alt={`UPI QR for INR ${customAmount}`}
-                  className="w-60 h-60 object-contain rounded-lg transition-transform hover:scale-[1.02] duration-200"
+                  className="w-60 h-60 object-contain rounded-input transition-transform hover:scale-[1.02] duration-200"
                 />
               ) : (
-                <div className="w-60 h-60 flex flex-col items-center justify-center text-slate-600 dark:text-slate-400 text-xs">
-                  <QrCode className="w-12 h-12 mb-2 text-slate-300" />
+                <div className="w-60 h-60 flex flex-col items-center justify-center text-ink-muted text-xs">
+                  <QrCode className="w-12 h-12 mb-2 text-ink-muted" />
                   QR generation pending...
                 </div>
               )}
@@ -396,23 +396,23 @@ export function SupportPage() {
 
             {/* Supported App Logos / Pills */}
             <div className="w-full space-y-2">
-              <div className="text-[11px] font-semibold text-slate-500">
+              <div className="text-xs font-semibold text-ink-muted">
                 Works with all NPCI UPI Enabled Applications
               </div>
-              <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">
-                <span className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800">
+              <div className="flex flex-wrap items-center justify-center gap-1.5 text-xs font-medium text-ink-muted ">
+                <span className="px-2.5 py-1 rounded-md bg-surface-muted ">
                   Google Pay
                 </span>
-                <span className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800">
+                <span className="px-2.5 py-1 rounded-md bg-surface-muted ">
                   PhonePe
                 </span>
-                <span className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800">
+                <span className="px-2.5 py-1 rounded-md bg-surface-muted ">
                   Paytm
                 </span>
-                <span className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800">
+                <span className="px-2.5 py-1 rounded-md bg-surface-muted ">
                   BHIM UPI
                 </span>
-                <span className="px-2.5 py-1 rounded-md bg-slate-100 dark:bg-slate-800">
+                <span className="px-2.5 py-1 rounded-md bg-surface-muted ">
                   Cred
                 </span>
               </div>
@@ -423,7 +423,7 @@ export function SupportPage() {
               <div className="w-full space-y-2 pt-2">
                 <a
                   href={qrData.upiUri}
-                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 shadow-md transition-all active:scale-[0.98]"
+                  className="w-full inline-flex items-center justify-center gap-2 py-3 px-4 rounded-card font-bold text-surface shadow-md transition-all active:scale-[0.98] bg-success"
                 >
                   <ExternalLink className="w-4 h-4" />
                   Open UPI App (Mobile Only)
@@ -443,17 +443,17 @@ export function SupportPage() {
           </Card>
 
           {/* Transparency & Governance Pledge */}
-          <Card className="p-5 bg-gradient-to-br from-amber-500/10 via-amber-500/5 to-transparent border border-amber-500/20 rounded-2xl space-y-3">
-            <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
+          <Card className="p-5 to-transparent border border-accent/30 rounded-card space-y-3 bg-accent-soft">
+            <div className="flex items-center gap-2 text-accent-text ">
               <ShieldCheck className="w-5 h-5 shrink-0" />
               <h4 className="font-bold text-sm">100% Student Fund Transparency</h4>
             </div>
-            <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+            <p className="text-xs text-ink-muted leading-relaxed">
               {settings?.taxExemptionNote ||
                 'Every rupee received is audited and deployed exclusively to student merit prizes, medals, verifiable academic certificates, and operational digital hosting.'}
             </p>
-            <div className="pt-1 flex items-center gap-2 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
-              <Award className="w-3.5 h-3.5 text-brand-gold" />
+            <div className="pt-1 flex items-center gap-2 text-xs font-semibold text-accent-text ">
+              <Award className="w-3.5 h-3.5 text-accent-text" />
               <span>Audited under GYAN-26 Educational Governance Model</span>
             </div>
           </Card>

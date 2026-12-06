@@ -21,6 +21,7 @@ export function SoloPlayPage() {
   const [state, setState] = useState<SoloState | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
+  const [typed, setTyped] = useState('');
   const [phase, setPhase] = useState<Phase>('answering');
   const [feedback, setFeedback] = useState<SoloAnswerResponse | null>(null);
   const [remaining, setRemaining] = useState(0);
@@ -31,6 +32,8 @@ export function SoloPlayPage() {
   const timeUpFiredRef = useRef(false);
   const selectedRef = useRef<string[]>([]);
   selectedRef.current = selected;
+  const typedRef = useRef('');
+  typedRef.current = typed;
 
   const goToResult = useCallback(() => navigate(`/solo/${attemptId}/result`, { replace: true }), [navigate, attemptId]);
 
@@ -47,6 +50,7 @@ export function SoloPlayPage() {
       timeUpFiredRef.current = false;
       setState(next);
       setSelected([]);
+      setTyped('');
       setFeedback(null);
       setPhase('answering');
       setLoadError(null);
@@ -62,13 +66,14 @@ export function SoloPlayPage() {
   const questionId = state?.current?.question._id;
 
   const submit = useCallback(
-    async (picked: string[]) => {
+    async (picked: string[], typedAnswer?: string) => {
       if (!questionId) return;
       setPhase('submitting');
       try {
         const { data } = await api.post(`/solo/attempts/${attemptId}/answer`, {
           questionId,
           selectedOptions: picked,
+          ...(typedAnswer !== undefined ? { typedAnswer } : {}),
         });
         const res = data.data as SoloAnswerResponse;
         if (res.feedback) {
@@ -103,7 +108,7 @@ export function SoloPlayPage() {
       setRemaining(secs);
       if (msLeft <= 0 && !timeUpFiredRef.current) {
         timeUpFiredRef.current = true;
-        submit(selectedRef.current);
+        submit(selectedRef.current, typedRef.current);
       }
     };
     tick();
@@ -133,7 +138,7 @@ export function SoloPlayPage() {
     return (
       <div className="mx-auto max-w-lg space-y-4">
         <EmptyState icon={Flag} title="We could not open this quiz" description={loadError} />
-        <Link to="/quizzes" className="inline-flex text-sm font-semibold text-electric-600 dark:text-sky-200">
+        <Link to="/quizzes" className="inline-flex text-sm font-semibold text-primary ">
           ← Back to quizzes
         </Link>
       </div>
@@ -151,6 +156,8 @@ export function SoloPlayPage() {
 
   const { question, index } = state.current;
   const isMulti = question.type === 'multiple_correct';
+  const isTyped = question.type === 'text_answer' || question.type === 'fill_blank';
+  const hasAnswer = isTyped ? typed.trim() !== '' : selected.length > 0;
   const inFeedback = phase === 'feedback' && feedback?.feedback;
   const progress = Math.round((state.answered / state.total) * 100);
 
@@ -159,9 +166,9 @@ export function SoloPlayPage() {
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">{state.title}</p>
-            <p className="font-display text-lg font-extrabold text-slate-900 dark:text-white">
-              Question {index + 1} <span className="text-slate-500">of {state.total}</span>
+            <p className="truncate text-xs font-semibold uppercase tracking-wide text-ink-muted ">{state.title}</p>
+            <p className="font-display text-lg font-bold text-ink ">
+              Question {index + 1} <span className="text-ink-muted">of {state.total}</span>
             </p>
           </div>
           <CircularTimer totalSeconds={question.timeLimit} remainingSeconds={remaining} size={64} strokeWidth={6} />
@@ -172,22 +179,52 @@ export function SoloPlayPage() {
           aria-valuemax={100}
           aria-valuenow={progress}
           aria-label="Quiz progress"
-          className="h-2 overflow-hidden rounded-full bg-slate-900/10 dark:bg-white/10"
+          className="h-2 overflow-hidden rounded-full bg-surface-muted "
         >
-          <div className="h-full rounded-full bg-electric-500 transition-all duration-500" style={{ width: `${progress}%` }} />
+          <div className="h-full rounded-full bg-primary transition-all duration-500" style={{ width: `${progress}%` }} />
         </div>
       </div>
 
       <Card className="space-y-5 p-5 sm:p-7">
         <div>
-          <h1 className="font-display text-xl font-bold leading-snug text-slate-900 dark:text-white sm:text-2xl">{question.text}</h1>
-          {isMulti && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Select all that apply.</p>}
+          <h1 className="font-display text-xl font-bold leading-snug text-ink sm:text-2xl">{question.text}</h1>
+          {isMulti && <p className="mt-1 text-sm text-ink-muted ">Select all that apply.</p>}
         </div>
         {question.image && (
-          <img src={question.image} alt="" className="max-h-64 w-full rounded-2xl object-contain" />
+          <img src={question.image} alt="" className="max-h-64 w-full rounded-card object-contain" />
         )}
 
-        <div className="space-y-3" role={isMulti ? 'group' : 'radiogroup'} aria-label="Answer options">
+        {isTyped && (
+          <div className="space-y-2">
+            <label htmlFor="typed-answer" className="text-sm font-semibold text-ink">
+              {question.type === 'fill_blank' ? 'Fill in the blank' : 'Your answer'}
+            </label>
+            <input
+              id="typed-answer"
+              type="text"
+              inputMode="text"
+              autoComplete="off"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+              maxLength={200}
+              value={typed}
+              disabled={phase !== 'answering'}
+              onChange={(e) => setTyped(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && phase === 'answering' && hasAnswer) {
+                  timeUpFiredRef.current = true;
+                  submit([], typed);
+                }
+              }}
+              className="field h-14 text-lg"
+              autoFocus
+            />
+            <p className="text-xs text-ink-muted">Capital letters, spaces and punctuation do not matter.</p>
+          </div>
+        )}
+
+        <div className="space-y-3" role={isMulti ? 'group' : 'radiogroup'} aria-label="Answer options" hidden={isTyped}>
           {question.options.map((opt, i) => {
             const isSelected = selected.includes(opt.id);
             const correct = inFeedback ? feedback!.feedback!.correctAnswers.includes(opt.id) : false;
@@ -201,27 +238,27 @@ export function SoloPlayPage() {
                 disabled={phase !== 'answering'}
                 onClick={() => toggle(opt.id)}
                 className={cn(
-                  'flex min-h-[56px] w-full items-center gap-3 rounded-2xl border-2 px-4 py-3 text-left text-base font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-electric-500',
-                  !inFeedback && !isSelected && 'border-slate-200 bg-white/60 text-slate-800 hover:border-electric-400 dark:border-slate-700 dark:bg-white/5 dark:text-slate-100',
-                  !inFeedback && isSelected && 'border-electric-500 bg-electric-500/10 text-slate-900 dark:text-white',
-                  inFeedback && correct && 'border-emerald-500 bg-emerald-500/10 text-slate-900 dark:text-white',
-                  wrongPick && 'border-rose-500 bg-rose-500/10 text-slate-900 dark:text-white',
-                  inFeedback && !correct && !wrongPick && 'border-slate-200 opacity-60 dark:border-slate-700'
+                  'flex min-h-[56px] w-full items-center gap-3 rounded-card border-2 px-4 py-3 text-left text-base font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
+                  !inFeedback && !isSelected && 'border-line bg-surface text-ink hover:border-primary/40 ',
+                  !inFeedback && isSelected && 'border-primary/40 bg-primary-soft text-ink ',
+                  inFeedback && correct && 'border-success/40 bg-success-soft text-ink ',
+                  wrongPick && 'border-danger/40 bg-danger-soft text-ink ',
+                  inFeedback && !correct && !wrongPick && 'border-line opacity-60 '
                 )}
               >
                 <span
                   className={cn(
                     'grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-bold',
-                    isSelected ? 'bg-electric-500 text-white' : 'bg-slate-900/10 text-slate-700 dark:bg-white/10 dark:text-slate-200',
-                    inFeedback && correct && 'bg-emerald-500 text-white',
-                    wrongPick && 'bg-rose-500 text-white'
+                    isSelected ? 'bg-primary text-primary-on' : 'bg-surface-muted text-ink-body ',
+                    inFeedback && correct && 'bg-success text-surface',
+                    wrongPick && 'bg-danger text-danger-on'
                   )}
                 >
                   {String.fromCharCode(65 + i)}
                 </span>
                 <span className="flex-1">{opt.text}</span>
-                {inFeedback && correct && <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600" aria-label="Correct answer" />}
-                {wrongPick && <XCircle className="h-5 w-5 shrink-0 text-rose-600" aria-label="Your answer was wrong" />}
+                {inFeedback && correct && <CheckCircle2 className="h-5 w-5 shrink-0 text-success" aria-label="Correct answer" />}
+                {wrongPick && <XCircle className="h-5 w-5 shrink-0 text-danger-text" aria-label="Your answer was wrong" />}
               </button>
             );
           })}
@@ -231,23 +268,25 @@ export function SoloPlayPage() {
           <div className="space-y-4" aria-live="polite">
             <div
               className={cn(
-                'rounded-2xl px-4 py-3 text-sm font-semibold',
+                'rounded-card px-4 py-3 text-sm font-semibold',
                 feedback!.feedback!.isCorrect
-                  ? 'bg-emerald-500/15 text-emerald-800 dark:text-emerald-300'
-                  : 'bg-rose-500/15 text-rose-800 dark:text-rose-300'
+                  ? 'bg-success-soft text-success '
+                  : 'bg-danger-soft text-danger-text '
               )}
             >
               {feedback!.feedback!.isCorrect
                 ? `Correct! +${feedback!.feedback!.scoreAwarded} points`
                 : feedback!.feedback!.scoreAwarded < 0
                 ? `Not quite. ${feedback!.feedback!.scoreAwarded} points`
-                : selected.length === 0
+                : !hasAnswer
                 ? 'Time ran out on this one.'
+                : isTyped
+                ? `Not quite. Accepted answer: ${feedback!.feedback!.correctAnswers.join(' / ')}`
                 : 'Not quite — see the right answer above.'}
             </div>
             {feedback!.feedback!.explanation && (
-              <p className="flex gap-2 text-sm text-slate-700 dark:text-slate-200">
-                <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" aria-hidden />
+              <p className="flex gap-2 text-sm text-ink-body ">
+                <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-accent-text" aria-hidden />
                 {feedback!.feedback!.explanation}
               </p>
             )}
@@ -266,10 +305,11 @@ export function SoloPlayPage() {
             size="lg"
             fullWidth
             loading={phase === 'submitting'}
-            disabled={selected.length === 0}
+            disabled={!hasAnswer}
             onClick={() => {
               timeUpFiredRef.current = true;
-              submit(selected);
+              if (isTyped) submit([], typed);
+              else submit(selected);
             }}
           >
             Lock in answer
@@ -278,7 +318,7 @@ export function SoloPlayPage() {
       </Card>
 
       <div className="text-center">
-        <button type="button" onClick={finishEarly} className="text-sm font-semibold text-slate-600 underline-offset-4 hover:underline dark:text-slate-300">
+        <button type="button" onClick={finishEarly} className="text-sm font-semibold text-ink-muted underline-offset-4 hover:underline ">
           Finish early
         </button>
       </div>

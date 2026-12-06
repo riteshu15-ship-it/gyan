@@ -38,7 +38,7 @@ export function TabsList({ className, children }: TabsListProps) {
   return (
     <RadixTabs.List
       className={cn(
-        'inline-flex w-full items-center gap-1 rounded-2xl p-1 bg-slate-900/5 dark:bg-white/10',
+        'inline-flex w-full items-center gap-1 rounded-card bg-surface-muted p-1',
         className,
       )}
     >
@@ -60,14 +60,13 @@ export function TabsTrigger({ value, className, children }: TabsTriggerProps) {
     <RadixTabs.Trigger
       value={value}
       className={cn(
-        'relative flex-1 min-h-[44px] px-4 py-2 text-sm font-semibold text-center rounded-xl',
-        'text-slate-600 dark:text-slate-300',
+        'relative flex-1 min-h-[44px] px-4 py-2 text-sm font-semibold text-center rounded-input',
+        'text-ink-muted',
         'transition-all duration-200',
-        'hover:text-slate-900 dark:hover:text-white',
-        'outline-none focus-visible:ring-2 focus-visible:ring-electric-500/50',
-        // Active tab: raised white/glass pill
-        'data-[state=active]:bg-white data-[state=active]:text-electric-600 data-[state=active]:shadow-soft',
-        'dark:data-[state=active]:bg-white/15 dark:data-[state=active]:text-white',
+        'hover:text-ink',
+        'outline-none focus-visible:ring-2 focus-visible:ring-primary',
+        // Active tab: solid surface pill with primary text
+        'data-[state=active]:bg-surface data-[state=active]:text-primary data-[state=active]:shadow-card',
         className,
       )}
     >

@@ -5,6 +5,7 @@ import { Competition } from '../models/Competition.js';
 import { TeamMember } from '../models/TeamMember.js';
 import { PlayerAnswer } from '../models/PlayerAnswer.js';
 import { Question } from '../models/Question.js';
+import { publicName } from '../utils/privacy.js';
 import { AppError } from '../utils/AppError.js';
 import { logger } from '../utils/logger.js';
 
@@ -198,18 +199,24 @@ export async function getLeaderboard(
   const enrichedResults = await Promise.all(
     results.map(async (r: any) => {
       const members = await TeamMember.find({ teamId: r.teamId?._id })
-        .populate('userId', 'name avatar')
+        .populate('userId', 'name avatar hideFromLeaderboards')
         .lean();
 
-      return {
-        ...r,
-        members: members.map((m: any) => ({
-          userId: m.userId?._id?.toString(),
-          name: m.userId?.name,
-          avatar: m.userId?.avatar,
-          role: m.role,
-        })),
-      };
+      // Public list: first name + last initial only, and opted-out players are anonymous.
+      // Solo entries are named after the player ("Full Name (Solo)"), so rename those too.
+      const publicMembers = members.map((m: any) => ({
+        userId: m.userId?._id?.toString(),
+        name: publicName(m.userId?.name, m.userId?.hideFromLeaderboards === true),
+        avatar: m.userId?.hideFromLeaderboards === true ? undefined : m.userId?.avatar,
+        role: m.role,
+      }));
+      const isSoloEntry = typeof r.teamId?.name === 'string' && r.teamId.name.endsWith(' (Solo)');
+      const team =
+        isSoloEntry && publicMembers.length === 1
+          ? { ...r.teamId, name: `${publicMembers[0].name} (Solo)` }
+          : r.teamId;
+
+      return { ...r, teamId: team, members: publicMembers };
     })
   );
 

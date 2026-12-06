@@ -1,4 +1,5 @@
 import { calculateMultipleCorrectScore } from './question.service.js';
+import { isAcceptedAnswer, isTextQuestionType } from '../utils/answerMatch.js';
 
 export interface GradableQuestion {
   type: string;
@@ -23,6 +24,8 @@ export interface GradeResult {
  * Pure grading function for solo quizzes and practice.
  * - single_choice / true_false / image_question: exact match
  * - multiple_correct: all-or-nothing (same rule the live competitions use)
+ * - text_answer / fill_blank: the typed text (passed as selected[0]) must match an accepted answer
+ *   after normalising case, spaces, punctuation and digit scripts (see utils/answerMatch.ts)
  * - speed bonus only applies to correct answers
  * - skipped/empty answers score 0 and are never penalised
  */
@@ -33,14 +36,18 @@ export function gradeAnswer(
   timeLimitSeconds: number,
   cfg: GradeConfig
 ): GradeResult {
-  const picked = Array.from(new Set(selected));
+  const picked = isTextQuestionType(question.type)
+    ? selected.filter((s) => s.trim() !== '').slice(0, 1)
+    : Array.from(new Set(selected));
 
   if (picked.length === 0) {
     return { isCorrect: false, scoreAwarded: 0, speedBonusAwarded: 0 };
   }
 
   let isCorrect: boolean;
-  if (question.type === 'multiple_correct') {
+  if (isTextQuestionType(question.type)) {
+    isCorrect = isAcceptedAnswer(picked[0], question.correctAnswers);
+  } else if (question.type === 'multiple_correct') {
     isCorrect = calculateMultipleCorrectScore(picked, question.correctAnswers, question.points, false, 0) > 0;
   } else {
     isCorrect = picked.length === 1 && picked[0] === question.correctAnswers[0];

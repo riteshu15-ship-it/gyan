@@ -278,8 +278,8 @@ All **9 test suites and 73 unit/integration tests** will execute and report pass
 | Role | What they can do |
 |------|------------------|
 | `player` (student) | Competitions, **solo quizzes**, **practice mode**, personal history & stats |
-| `teacher` | Everything a student can, plus write questions, build quizzes, see results of **their own** quizzes |
-| `admin` | Competitions, shared question bank, moderate **all** quizzes and questions |
+| `teacher` | Everything a student can, plus write questions, build quizzes, see results of **their own** quizzes, and **create and edit competitions** (their own) |
+| `admin` | All competitions, shared question bank, moderate **all** quizzes and questions |
 | `superAdmin` | Everything above, plus **add teachers** and change roles |
 
 **Adding a teacher (superAdmin):** Admin Panel → *Teachers* → *Add teacher*. The teacher gets an email with a one-time link (48 h) to choose their own password. In development, emails are logged to the console and the setup link is also shown in the dialog. Teachers land in the **Quiz Studio** (`/studio`) after login.
@@ -294,6 +294,7 @@ All **9 test suites and 73 unit/integration tests** will execute and report pass
 |----------|-----|
 | `POST /api/admin/teachers`, `POST /api/admin/teachers/:id/resend-invite` | superAdmin |
 | `GET /api/admin/teachers` | admin, superAdmin |
+| `GET/POST /api/admin/competitions`, `PATCH /api/admin/competitions/:id` (+ `/status`, `/questions`) | teacher (**own competitions only**), admin, superAdmin (all). Teachers are blocked from everything else under `/api/admin`. |
 | `GET/POST /api/quizzes`, `GET /api/quizzes/join/:code`, `GET /api/quizzes/:id`, `GET /api/quizzes/:id/leaderboard` | any logged-in user |
 | `GET /api/quizzes/mine`, `PATCH/DELETE /api/quizzes/:id`, `PATCH /api/quizzes/:id/status`, `GET /api/quizzes/:id/{questions,attempts,analytics}` | teacher (own), admin, superAdmin (all) |
 | `POST /api/solo/start`, `GET /api/solo/attempts/:id`, `POST /api/solo/attempts/:id/{answer,finish}`, `GET /api/solo/attempts/:id/result`, `GET /api/solo/{history,stats}` | any logged-in user (own attempts only) |
@@ -325,6 +326,94 @@ Streak, XP and badges are derived on the client from real history with the same 
 Solo play uses its own limiter (400 requests / 15 min **per student**) because a whole classroom often shares one school Wi-Fi IP.
 
 ---
+
+## ⚙️ Environment Variables
+
+Backend (`backend/.env`; copy from `backend/.env.example`). The server **validates every variable at startup** and stops with a clear message if one is missing or wrong.
+
+| Variable | Required | Default | Purpose |
+|---|---|---|---|
+| `NODE_ENV` | no | `development` | `development`, `production` or `test` |
+| `PORT` | no | `5000` | HTTP port |
+| `MONGODB_URI` | **yes** | | MongoDB connection string |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | **yes** | | Long random strings, different from each other |
+| `JWT_ACCESS_EXPIRES_IN`, `JWT_REFRESH_EXPIRES_IN` | no | `15m`, `7d` | Token lifetimes |
+| `FRONTEND_URL` | **yes in production** | `http://localhost:5173` | Your web app's address. Always allowed by CORS and used in email links |
+| `CORS_ORIGIN` | no | local dev origins | Extra allowed origins, comma separated (add the Android app origins here) |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | for photos | | Profile photos and question images |
+| `EMAILJS_SERVICE_ID`, `EMAILJS_TEMPLATE_ID`, `EMAILJS_PUBLIC_KEY`, `EMAILJS_PRIVATE_KEY`, `EMAIL_FROM_NAME` | for email | | Verification and password-reset email |
+| `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD` | for `npm run seed` | | First super admin |
+| `FEATURE_DONATIONS` | no | `false` | Show the Support/donation area |
+| `FEATURE_TEAMS` | no | `false` | Show teams, invitations and team competitions |
+| `SENTRY_DSN` | no | off | Error monitoring. Also run `npm install @sentry/node` to switch it on |
+
+Frontend (`frontend/.env`): `VITE_API_URL` (e.g. `https://your-api.onrender.com/api`), `VITE_SOCKET_URL` (the API origin), and optionally `VITE_PRIVACY_CONTACT_EMAIL` (shown on the privacy policy and terms pages).
+
+### Feature flags
+
+`FEATURE_DONATIONS` and `FEATURE_TEAMS` default to **off**. Turning one off hides its menu items, pages and dashboard widgets, and its API routes return 404. **No data is deleted**; switch the flag back on and everything returns. Individual competitions keep working with teams off (each player is entered as a one-person team); registering a *team* for a team competition is blocked while teams are off. The web app reads the flags from `GET /api/config/features`.
+
+## 🚢 Deployment
+
+**Backend (Render, or any Node 20 host)**
+1. New *Web Service* from this repository, root directory `backend`.
+2. Build command: `npm install --include=dev && npm run build`. Start command: `npm start`.
+3. Set the environment variables above. At minimum: `MONGODB_URI`, both JWT secrets, `FRONTEND_URL`, and `NODE_ENV=production`.
+4. After the first deploy open `https://<your-service>/api/config/features`; it should return the two flags.
+5. Run `npm run seed` once (a Render shell or your own machine pointed at the same database) to create the first super admin.
+
+**Web app (any static host)**
+1. Root directory `frontend`, build command `npm run build`, output directory `dist`.
+2. Set `VITE_API_URL` and `VITE_SOCKET_URL` at build time.
+3. Add the site's single-page-app fallback (all paths serve `index.html`).
+4. Put the site's address in the backend's `FRONTEND_URL`.
+
+**Android app**: see the CI section above. The workflow now runs type checks and all tests first and only builds the APK if they pass.
+
+**Continuous integration**: `.github/workflows/ci.yml` runs the type check, tests and production build for both apps on every push and pull request.
+
+## 💾 Backup & Restore
+
+Your data lives in MongoDB. Do both of these:
+- **Automatic backups.** On MongoDB Atlas, turn on *Cloud Backup* (paid tiers) or schedule the export below on any machine you control. A backup you have never restored is not a backup; test a restore after setting this up.
+- **Manual export** (needs the MongoDB Database Tools):
+
+```bash
+# Back up everything to one compressed file
+mongodump --uri="$MONGODB_URI" --gzip --archive="gyan-$(date +%F).gz"
+```
+
+**Restore** into an empty or scratch database first, check it, then decide whether to restore over production:
+
+```bash
+# Restore into a different database name to inspect it safely
+mongorestore --uri="$SCRATCH_URI" --gzip --archive="gyan-2026-12-03.gz" \
+  --nsFrom="<source-db>.*" --nsTo="<scratch-db>.*"
+
+# Restore over the original database (replaces existing documents with the same _id)
+mongorestore --uri="$MONGODB_URI" --gzip --archive="gyan-2026-12-03.gz" --drop
+```
+
+`--drop` deletes each collection before restoring it, so confirm the archive first. Also keep copies of your environment variables (especially the JWT secrets) somewhere safe; they are not in the database.
+
+Cloudinary holds profile photos and question images separately; export it from the Cloudinary dashboard if you need those backed up too.
+
+## 🎨 Design System & Accessibility
+
+- **Tokens.** Every colour lives in `frontend/src/index.css` (light and dark) and is mapped in `tailwind.config.ts` (`bg-surface`, `text-ink`, `bg-primary`, ...). Components use only these names. `src/noHardcodedColours.test.ts` fails the build if a raw Tailwind palette class, a hex/rgb value, a gradient or a blur sneaks into a component, and `src/theme.test.ts` checks WCAG AA contrast for every text/background pair in both modes.
+- **Fonts** are bundled locally (Inter and Noto Sans Devanagari) so the Android app works offline.
+- **Accessibility rules the code follows:** visible keyboard focus, labelled inputs, 44px touch targets, dialogs with titles, `prefers-reduced-motion` respected, pinch-zoom allowed.
+
+## 📥 Importing Questions (CSV)
+
+Teachers and admins can add up to 500 questions at once: *Question Bank > Import CSV*. Download the template, fill one question per row (Excel: *Save As > CSV UTF-8* so Hindi and Marathi survive), then **Check file**. Nothing is saved until you import. The check lists every problem by row number. Questions already in the bank (same level, subject, type and text) are skipped, so uploading the same file twice adds nothing. Question types: `single_choice`, `multiple_correct`, `true_false`, `text_answer` and `fill_blank` (typed answers can be used in quizzes and practice, not in live competitions).
+
+## 🙈 Privacy features
+
+- Public leaderboards show first name plus last initial (`Aarav S.`). Players can hide completely from *Profile > Privacy and data*.
+- *Delete my account and data* (players and teachers) erases personal details and keeps de-identified scores so other players' ranks stay correct.
+- Repeated wrong passwords lock an account for 15 minutes, on top of per-IP rate limits.
+- Privacy Policy (`/privacy`) and Terms (`/terms`) are plain-language drafts; have them reviewed for your organisation before relying on them.
 
 ## 🔒 Security & Privacy Implementation
 

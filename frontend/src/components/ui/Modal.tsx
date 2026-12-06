@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { X } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -52,6 +52,8 @@ export function Modal({
   bodyClassName,
 }: ModalProps) {
   const isModalOpen = open ?? isOpen ?? false;
+  const reduceMotion = useReducedMotion();
+  const slide = reduceMotion ? 0 : 24;
 
   const handleOpenChange = (next: boolean) => {
     onOpenChange?.(next);
@@ -65,7 +67,7 @@ export function Modal({
           <Dialog.Portal forceMount>
             <Dialog.Overlay asChild>
               <motion.div
-                className="fixed inset-0 z-50 bg-navy-950/60 backdrop-blur-[2px]"
+                className="fixed inset-0 z-50 bg-scrim/60"
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
@@ -79,25 +81,25 @@ export function Modal({
                 <motion.div
                   className={cn(
                     'pointer-events-auto relative flex w-full flex-col overflow-hidden',
-                    'max-h-[92dvh] rounded-t-3xl sm:max-h-[min(90dvh,880px)] sm:rounded-2xl',
-                    'glass-nav !bg-white dark:!bg-[#0f1a38]',
+                    'max-h-[92dvh] rounded-t-hero sm:max-h-[min(90dvh,880px)] sm:rounded-hero',
+                    'glass-nav',
                     'focus:outline-none',
                     SIZES[size],
                     className,
                   )}
-                  initial={{ opacity: 0, y: 24, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 24, scale: 0.98 }}
+                  initial={{ opacity: 0, y: slide }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: slide }}
                   transition={{ duration: 0.2, ease: 'easeOut' }}
                 >
                   {/* Header */}
-                  <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-6 dark:border-white/10">
+                  <div className="flex shrink-0 items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
                     <div className="min-w-0">
-                      <Dialog.Title className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                      <Dialog.Title className="text-lg font-semibold text-ink">
                         {title}
                       </Dialog.Title>
                       {description ? (
-                        <Dialog.Description className="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
+                        <Dialog.Description className="mt-0.5 text-sm text-ink-muted">
                           {description}
                         </Dialog.Description>
                       ) : (
@@ -106,10 +108,9 @@ export function Modal({
                     </div>
                     <Dialog.Close
                       className={cn(
-                        'grid h-9 w-9 shrink-0 place-items-center rounded-lg',
-                        'text-slate-500 hover:bg-slate-100 hover:text-slate-900',
-                        'dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white',
-                        'outline-none transition-colors focus-visible:ring-2 focus-visible:ring-electric-500/50',
+                        'grid h-11 w-11 shrink-0 place-items-center rounded-input',
+                        'text-ink-muted hover:bg-surface-muted hover:text-ink',
+                        'outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary',
                       )}
                       aria-label="Close"
                     >
@@ -124,7 +125,7 @@ export function Modal({
 
                   {/* Footer */}
                   {footer && (
-                    <div className="shrink-0 border-t border-slate-200 bg-slate-50/80 px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-6 dark:border-white/10 dark:bg-white/[0.03]">
+                    <div className="shrink-0 border-t border-line bg-surface-muted px-5 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-6">
                       {footer}
                     </div>
                   )}

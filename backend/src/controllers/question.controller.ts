@@ -1,6 +1,22 @@
 import type { Request, Response } from 'express';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import * as questionService from '../services/question.service.js';
+import { buildTemplateCsv, importQuestionsCsv } from '../services/questionImport.service.js';
+import { AppError } from '../utils/AppError.js';
+
+export const downloadImportTemplate = asyncHandler(async (_req: Request, res: Response) => {
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="gyan-question-template.csv"');
+  res.status(200).send(buildTemplateCsv());
+});
+
+export const importQuestions = asyncHandler(async (req: Request, res: Response) => {
+  if (!req.file) throw AppError.badRequest('Choose a .csv file to upload.');
+  // Dry run is the default: nothing is saved unless the caller explicitly asks for a real import
+  const dryRun = req.query.dryRun !== 'false';
+  const result = await importQuestionsCsv(req.user!, req.file.buffer.toString('utf8'), dryRun, req.ip);
+  res.status(200).json({ success: true, data: result });
+});
 
 export const createQuestion = asyncHandler(async (req: Request, res: Response) => {
   const question = await questionService.createQuestion(

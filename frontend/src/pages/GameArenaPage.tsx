@@ -132,7 +132,7 @@ export function GameArenaPage() {
   if (sessionStatus === 'finished' && finishedData) {
     return (
       <div className="max-w-2xl mx-auto py-10 px-4 text-center space-y-6 animate-in zoom-in-95 duration-300">
-        <div className="w-20 h-20 bg-gradient-to-tr from-brand-gold to-amber-300 rounded-3xl mx-auto flex items-center justify-center text-white shadow-xl shadow-amber-500/20">
+        <div className="w-20 h-20 rounded-hero mx-auto flex items-center justify-center text-accent-on shadow-xl bg-accent">
           <Trophy className="w-10 h-10" />
         </div>
 
@@ -140,39 +140,39 @@ export function GameArenaPage() {
           <Badge variant="warning" size="md">
             Tournament Complete
           </Badge>
-          <h1 className="text-3xl sm:text-4xl font-extrabold font-display text-slate-900 dark:text-white">
+          <h1 className="text-3xl sm:text-4xl font-bold font-display text-ink ">
             Tournament Concluded!
           </h1>
-          <p className="text-sm text-slate-500">
+          <p className="text-sm text-ink-muted">
             Great performance! All questions have been evaluated server-side.
           </p>
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <Card className="p-4 glass border-slate-200 dark:border-slate-800 rounded-2xl">
-            <p className="text-[10px] uppercase font-bold text-slate-600 dark:text-slate-400">Squad Score</p>
-            <p className="text-2xl font-black font-display text-brand-blue mt-1">
+          <Card className="p-4 glass border-line rounded-card">
+            <p className="text-xs uppercase font-bold text-ink-muted ">Squad Score</p>
+            <p className="text-2xl font-bold font-display text-primary mt-1">
               {finishedData.totalScore}
             </p>
           </Card>
 
-          <Card className="p-4 glass border-slate-200 dark:border-slate-800 rounded-2xl">
-            <p className="text-[10px] uppercase font-bold text-slate-600 dark:text-slate-400">Accuracy</p>
-            <p className="text-2xl font-black font-display text-emerald-500 mt-1">
+          <Card className="p-4 glass border-line rounded-card">
+            <p className="text-xs uppercase font-bold text-ink-muted ">Accuracy</p>
+            <p className="text-2xl font-bold font-display text-success mt-1">
               {Math.round(finishedData.accuracy * 100)}%
             </p>
           </Card>
 
-          <Card className="p-4 glass border-slate-200 dark:border-slate-800 rounded-2xl">
-            <p className="text-[10px] uppercase font-bold text-slate-600 dark:text-slate-400">Correct Qs</p>
-            <p className="text-2xl font-black font-display text-purple-500 mt-1">
+          <Card className="p-4 glass border-line rounded-card">
+            <p className="text-xs uppercase font-bold text-ink-muted ">Correct Qs</p>
+            <p className="text-2xl font-bold font-display text-primary mt-1">
               {finishedData.correctCount}
             </p>
           </Card>
 
-          <Card className="p-4 glass border-slate-200 dark:border-slate-800 rounded-2xl">
-            <p className="text-[10px] uppercase font-bold text-slate-600 dark:text-slate-400">Total Duration</p>
-            <p className="text-2xl font-black font-display text-slate-700 dark:text-slate-200 mt-1">
+          <Card className="p-4 glass border-line rounded-card">
+            <p className="text-xs uppercase font-bold text-ink-muted ">Total Duration</p>
+            <p className="text-2xl font-bold font-display text-ink-body mt-1">
               {finishedData.durationSeconds}s
             </p>
           </Card>
@@ -195,8 +195,8 @@ export function GameArenaPage() {
   if (!currentQuestion) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3">
-        <div className="w-10 h-10 border-4 border-brand-blue border-t-transparent rounded-full animate-spin" />
-        <p className="text-sm font-medium text-slate-500">Loading next tournament question...</p>
+        <div className="w-10 h-10 border-4 border-primary/30 border-t-transparent rounded-full animate-spin" />
+        <p className="text-sm font-medium text-ink-muted">Loading next tournament question...</p>
       </div>
     );
   }
@@ -207,21 +207,21 @@ export function GameArenaPage() {
   return (
     <div className="max-w-4xl mx-auto space-y-6 animate-in fade-in-50 duration-200 pb-12">
       {/* ── TOP ARENA BAR: PROGRESS, SCORE, TIMER ───────────────────── */}
-      <div className="flex items-center justify-between glass rounded-2xl p-4 shadow-sm">
+      <div className="flex items-center justify-between glass rounded-card p-4 shadow-sm">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950 flex items-center justify-center text-brand-blue font-bold">
+          <div className="w-10 h-10 rounded-card bg-info-soft flex items-center justify-center text-primary font-bold">
             Q{currentQuestionIndex + 1}
           </div>
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xs font-bold text-slate-900 dark:text-white uppercase tracking-wider">
+              <span className="text-xs font-bold text-ink uppercase tracking-wider">
                 Question {currentQuestionIndex + 1} of {totalQuestions}
               </span>
               <Badge variant="info" size="sm">
                 {currentQuestion.points} pts
               </Badge>
             </div>
-            <p className="text-[11px] text-slate-600 dark:text-slate-400 capitalize">
+            <p className="text-xs text-ink-muted capitalize">
               {currentQuestion.type.replace('_', ' ')}
             </p>
           </div>
@@ -229,8 +229,8 @@ export function GameArenaPage() {
 
         <div className="flex items-center gap-4">
           <div className="hidden sm:block text-right">
-            <span className="text-[10px] uppercase font-bold text-slate-600 dark:text-slate-400">Squad Score</span>
-            <p className="text-lg font-black font-display text-brand-blue">{teamScore}</p>
+            <span className="text-xs uppercase font-bold text-ink-muted ">Squad Score</span>
+            <p className="text-lg font-bold font-display text-primary">{teamScore}</p>
           </div>
 
           <CircularTimer
@@ -243,10 +243,10 @@ export function GameArenaPage() {
       </div>
 
       {/* ── QUESTION CARD ───────────────────────────────────────────── */}
-      <Card className="p-6 sm:p-8 glass border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm space-y-6">
+      <Card className="p-6 sm:p-8 glass border-line rounded-hero shadow-sm space-y-6">
         {/* Optional Question Image */}
         {currentQuestion.image && (
-          <div className="rounded-2xl overflow-hidden max-h-72 border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 flex items-center justify-center">
+          <div className="rounded-card overflow-hidden max-h-72 border border-line bg-surface-muted flex items-center justify-center">
             <img
               src={currentQuestion.image}
               alt="Question illustration"
@@ -256,7 +256,7 @@ export function GameArenaPage() {
         )}
 
         {/* Question Text */}
-        <h2 className="text-xl sm:text-2xl font-bold font-display text-slate-900 dark:text-white leading-relaxed">
+        <h2 className="text-xl sm:text-2xl font-bold font-display text-ink leading-relaxed">
           {currentQuestion.text}
         </h2>
 
@@ -271,16 +271,16 @@ export function GameArenaPage() {
             const isWrongSelection = isClosed && isSelected && !isCorrect;
 
             let tileClasses =
-              'border-slate-200 dark:border-slate-800 hover:border-brand-blue/60 hover:bg-slate-50 dark:hover:bg-slate-800/50';
+              'border-line hover:border-primary/30 hover:bg-surface-muted ';
 
             if (isClosed) {
               if (isCorrect) {
-                tileClasses = 'border-emerald-500 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-200 ring-2 ring-emerald-500/20';
+                tileClasses = 'border-success/40 bg-success-soft text-success ring-2 ring-success/20';
               } else if (isWrongSelection) {
-                tileClasses = 'border-rose-500 bg-rose-50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200';
+                tileClasses = 'border-danger/40 bg-danger-soft text-danger-text ';
               }
             } else if (isSelected) {
-              tileClasses = 'border-brand-blue bg-blue-50/70 dark:bg-blue-950/40 text-slate-900 dark:text-white ring-2 ring-brand-blue/30 shadow-sm';
+              tileClasses = 'border-primary/30 bg-info-soft text-ink ring-2 ring-primary/30 shadow-sm';
             }
 
             return (
@@ -289,17 +289,17 @@ export function GameArenaPage() {
                 type="button"
                 disabled={isAnswerLocked || isClosed}
                 onClick={() => handleSelectOption(opt.id)}
-                className={`flex items-center gap-3.5 p-4 rounded-2xl border text-left transition-all relative ${tileClasses}`}
+                className={`flex items-center gap-3.5 p-4 rounded-card border text-left transition-all relative ${tileClasses}`}
               >
                 <div
-                  className={`w-8 h-8 rounded-xl flex items-center justify-center text-xs font-black transition-all ${
+                  className={`w-8 h-8 rounded-card flex items-center justify-center text-xs font-bold transition-all ${
                     isCorrect
-                      ? 'bg-emerald-600 text-white'
+                      ? 'bg-success text-surface'
                       : isWrongSelection
-                      ? 'bg-rose-600 text-white'
+                      ? 'bg-danger text-danger-on'
                       : isSelected
-                      ? 'bg-brand-blue text-white shadow-md shadow-brand-blue/20'
-                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300'
+                      ? 'bg-primary text-primary-on shadow-md '
+                      : 'bg-surface-muted text-ink-body '
                   }`}
                 >
                   {opt.id}
@@ -309,15 +309,15 @@ export function GameArenaPage() {
                   {opt.text}
                 </span>
 
-                <span className="text-[10px] font-mono text-slate-600 dark:text-slate-400 opacity-60">
+                <span className="text-xs font-mono text-ink-muted opacity-60">
                   [{idx + 1}]
                 </span>
 
                 {isCorrect && (
-                  <CheckCircle className="w-5 h-5 text-emerald-600 dark:text-emerald-400 absolute right-3" />
+                  <CheckCircle className="w-5 h-5 text-success absolute right-3" />
                 )}
                 {isWrongSelection && (
-                  <XCircle className="w-5 h-5 text-rose-600 dark:text-rose-400 absolute right-3" />
+                  <XCircle className="w-5 h-5 text-danger-text absolute right-3" />
                 )}
               </button>
             );
@@ -326,16 +326,16 @@ export function GameArenaPage() {
 
         {/* Lock Answer Action Bar */}
         {!isClosed && (
-          <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-slate-100 dark:border-slate-800">
-            <div className="text-xs text-slate-600 dark:text-slate-400">
+          <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3 border-t border-line ">
+            <div className="text-xs text-ink-muted ">
               {isAnswerLocked ? (
-                <span className="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1.5">
+                <span className="text-success font-bold flex items-center gap-1.5">
                   <CheckCircle className="w-4 h-4" />
                   Your answer is submitted and locked. Awaiting teammates...
                 </span>
               ) : (
                 <span>
-                  Press <kbd className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded font-mono text-[10px]">1-4</kbd> or <kbd className="px-1.5 py-0.5 bg-slate-100 dark:bg-slate-800 rounded font-mono text-[10px]">A-D</kbd> to select, then click Lock In.
+                  Press <kbd className="px-1.5 py-0.5 bg-surface-muted rounded font-mono text-xs">1-4</kbd> or <kbd className="px-1.5 py-0.5 bg-surface-muted rounded font-mono text-xs">A-D</kbd> to select, then click Lock In.
                 </span>
               )}
             </div>
@@ -353,7 +353,7 @@ export function GameArenaPage() {
 
         {/* ── QUESTION REVEAL ACCORDION / EXPLANATION ────────────────── */}
         {isClosed && (
-          <div className="pt-4 border-t border-slate-200 dark:border-slate-800 space-y-3 animate-in fade-in-50 duration-200">
+          <div className="pt-4 border-t border-line space-y-3 animate-in fade-in-50 duration-200">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 {myAnswerSummary?.isCorrect ? (
@@ -374,18 +374,18 @@ export function GameArenaPage() {
                 ) : null}
               </div>
 
-              <span className="text-xs font-semibold text-slate-600 dark:text-slate-400">
+              <span className="text-xs font-semibold text-ink-muted ">
                 Next question preparing...
               </span>
             </div>
 
             {questionEndedData.explanation && (
-              <div className="p-4 bg-slate-50 dark:bg-slate-950/60 rounded-2xl border border-slate-200 dark:border-slate-800 text-xs">
-                <p className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 mb-1">
-                  <HelpCircle className="w-3.5 h-3.5 text-brand-blue" />
+              <div className="p-4 bg-surface-muted rounded-card border border-line text-xs">
+                <p className="font-bold text-ink flex items-center gap-1.5 mb-1">
+                  <HelpCircle className="w-3.5 h-3.5 text-primary" />
                   Explanation
                 </p>
-                <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
+                <p className="text-ink-muted leading-relaxed">
                   {questionEndedData.explanation}
                 </p>
               </div>

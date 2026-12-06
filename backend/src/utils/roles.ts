@@ -4,9 +4,9 @@ import type { UserRole } from '../types/index.js';
  * Role model
  * ──────────
  *  player      Student. Plays competitions, solo quizzes and practice.
- *  teacher     Quiz creator. Creates questions + quizzes and sees results of OWN quizzes.
- *              Added only by a superAdmin.
- *  admin       Runs competitions, moderates the question bank and all quizzes.
+ *  teacher     Creates questions, quizzes and classes, and creates and manages competitions.
+ *              Sees results of OWN quizzes and edits only OWN competitions. Added only by a superAdmin.
+ *  admin       Runs all competitions, moderates the question bank and all quizzes.
  *  superAdmin  Everything admin can do, plus adds teachers and changes roles.
  */
 export const ALL_ROLES: readonly UserRole[] = ['player', 'teacher', 'admin', 'superAdmin'];

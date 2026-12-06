@@ -15,6 +15,15 @@ import { logAudit } from './audit.service.js';
 import { finalizeCompetitionRanks } from './result.service.js';
 import { issueCertificatesForCompetition } from './certificate.service.js';
 import type { UserRole } from '../types/index.js';
+import { lockedFields } from '../utils/competitionEdit.js';
+import { getSharedAuthorIds } from './question.service.js';
+import type { CreateCompetitionInput, UpdateCompetitionInput } from '../validators/competition.validator.js';
+
+/** Questions a teacher may use: their own plus those written by the shared (admin) authors. */
+async function visibleToTeacherFilter(userId: string) {
+  const sharedIds = await getSharedAuthorIds();
+  return { $or: [{ createdBy: userId }, { createdBy: { $in: sharedIds } }] };
+}
 
 export async function getDashboardStats() {
   const [
@@ -167,22 +176,50 @@ export async function toggleUserStatus(
   return { message: `User status updated to ${isActive ? 'active' : 'inactive'}` };
 }
 
-export async function createAdminCompetition(
-  adminId: string,
-  data: any,
-  ipAddress?: string
-) {
+// ─── Competitions (teachers, admins and superAdmins) ─────────────────
+//
+// Admins and superAdmins manage every competition. A teacher can create competitions and
+// manage (edit, open registration, assign questions, advance the status of) their OWN.
+// Competitions created before owners were recorded belong to the admins.
+
+type Actor = { userId: string; role: UserRole };
+
+const isModeratorRole = (role: UserRole) => role === 'admin' || role === 'superAdmin';
+
+/** May this person manage this competition? Admins: any. Teachers: only ones they created. */
+export function canManageCompetition(actor: Actor, comp: { createdBy?: mongoose.Types.ObjectId | string }): boolean {
+  if (isModeratorRole(actor.role)) return true;
+  return actor.role === 'teacher' && comp.createdBy !== undefined && comp.createdBy.toString() === actor.userId;
+}
+
+async function loadManageableCompetition(actor: Actor, competitionId: string) {
+  const comp = await Competition.findById(competitionId);
+  if (!comp) throw AppError.notFound('Competition not found');
+  if (!canManageCompetition(actor, comp)) {
+    throw AppError.forbidden('You can only manage competitions you created.');
+  }
+  return comp;
+}
+
+/** Competitions the person can manage, newest first. Includes Drafts (the public list hides them). */
+export async function listManagedCompetitions(actor: Actor) {
+  const filter = isModeratorRole(actor.role) ? {} : { createdBy: actor.userId };
+  return Competition.find(filter).sort({ createdAt: -1 }).limit(200).lean();
+}
+
+export async function createAdminCompetition(actor: Actor, data: CreateCompetitionInput, ipAddress?: string) {
   const comp = await Competition.create({
     ...data,
     status: 'Draft',
+    createdBy: actor.userId,
   });
 
   await logAudit({
-    userId: adminId,
+    userId: actor.userId,
     action: 'COMPETITION_CREATE',
     entityType: 'Competition',
     entityId: comp._id.toString(),
-    details: { name: comp.name, category: comp.category },
+    details: { name: comp.name, category: comp.category, role: actor.role },
     ipAddress,
   });
 
@@ -190,25 +227,37 @@ export async function createAdminCompetition(
 }
 
 export async function updateAdminCompetition(
-  adminId: string,
+  actor: Actor,
   competitionId: string,
-  updates: any,
+  updates: UpdateCompetitionInput,
   ipAddress?: string
 ) {
-  const comp = await Competition.findById(competitionId);
-  if (!comp) {
-    throw AppError.notFound('Competition not found');
+  const comp = await loadManageableCompetition(actor, competitionId);
+
+  const locked = lockedFields(comp.status, updates);
+  if (locked.length > 0) {
+    throw AppError.badRequest(
+      `These cannot be changed while the competition is "${comp.status}": ${locked.join(', ')}.`
+    );
   }
+  if (Object.keys(updates).length === 0) throw AppError.badRequest('Nothing to update.');
+
+  // Check the dates as they will be after the edit, not just the ones sent
+  const startAt = updates.startAt ?? comp.startAt;
+  const endAt = updates.endAt ?? comp.endAt;
+  const deadline = updates.registrationDeadline ?? comp.registrationDeadline;
+  if (endAt <= startAt) throw AppError.badRequest('End must be after the start.');
+  if (deadline > startAt) throw AppError.badRequest('Registration must close before the competition starts.');
 
   Object.assign(comp, updates);
   await comp.save();
 
   await logAudit({
-    userId: adminId,
+    userId: actor.userId,
     action: 'COMPETITION_UPDATE',
     entityType: 'Competition',
     entityId: competitionId,
-    details: updates,
+    details: { fields: Object.keys(updates), role: actor.role },
     ipAddress,
   });
 
@@ -216,20 +265,28 @@ export async function updateAdminCompetition(
 }
 
 export async function updateCompetitionStatus(
-  adminId: string,
+  actor: Actor,
   competitionId: string,
   newStatus: CompetitionStatus,
   ipAddress?: string
 ) {
-  const comp = await Competition.findById(competitionId);
-  if (!comp) {
-    throw AppError.notFound('Competition not found');
-  }
+  const comp = await loadManageableCompetition(actor, competitionId);
 
   if (!isValidTransition(comp.status, newStatus)) {
     throw AppError.badRequest(
       `Invalid competition status transition from "${comp.status}" to "${newStatus}".`
     );
+  }
+
+  // Reopening is only useful (and only works) while the deadline is still in the future
+  if (comp.status === 'Registration Closed' && newStatus === 'Registration Open') {
+    const now = new Date();
+    if (comp.registrationDeadline <= now) {
+      throw AppError.badRequest('The registration deadline has passed. Edit the competition to set a later deadline, then reopen registration.');
+    }
+    if (comp.startAt <= now) {
+      throw AppError.badRequest('This competition has already reached its start time, so registration cannot be reopened.');
+    }
   }
 
   const previousStatus = comp.status;
@@ -245,11 +302,11 @@ export async function updateCompetitionStatus(
   }
 
   await logAudit({
-    userId: adminId,
+    userId: actor.userId,
     action: 'COMPETITION_STATUS_TRANSITION',
     entityType: 'Competition',
     entityId: competitionId,
-    details: { previousStatus, newStatus },
+    details: { previousStatus, newStatus, role: actor.role },
     ipAddress,
   });
 
@@ -257,14 +314,36 @@ export async function updateCompetitionStatus(
 }
 
 export async function assignQuestionsToCompetition(
-  adminId: string,
+  actor: Actor,
   competitionId: string,
   questionIds: string[],
   ipAddress?: string
 ) {
-  const comp = await Competition.findById(competitionId);
-  if (!comp) {
-    throw AppError.notFound('Competition not found');
+  const comp = await loadManageableCompetition(actor, competitionId);
+
+  // Questions are fixed once the game is running
+  if (comp.status === 'Live' || comp.status === 'Completed' || comp.status === 'Archived') {
+    throw AppError.badRequest(`Questions cannot be changed while the competition is "${comp.status}".`);
+  }
+
+  // Teachers can only use questions they can see: their own plus the shared admin bank
+  if (!isModeratorRole(actor.role)) {
+    const allowed = await Question.countDocuments({
+      _id: { $in: questionIds },
+      ...(await visibleToTeacherFilter(actor.userId)),
+    });
+    if (allowed !== new Set(questionIds).size) {
+      throw AppError.forbidden('Some of these questions are not available to you.');
+    }
+  }
+
+  // Live competitions are answered by tapping options, so typed-answer questions are solo-only
+  const typedCount = await Question.countDocuments({
+    _id: { $in: questionIds },
+    type: { $in: ['text_answer', 'fill_blank'] },
+  });
+  if (typedCount > 0) {
+    throw AppError.badRequest('Typed-answer questions can only be used in quizzes and practice, not live competitions.');
   }
 
   // Clear existing questions for competition
@@ -283,18 +362,20 @@ export async function assignQuestionsToCompetition(
   await comp.save();
 
   await logAudit({
-    userId: adminId,
+    userId: actor.userId,
     action: 'COMPETITION_QUESTIONS_ASSIGN',
     entityType: 'Competition',
     entityId: competitionId,
-    details: { questionCount: questionIds.length },
+    details: { questionCount: questionIds.length, role: actor.role },
     ipAddress,
   });
 
   return { message: `Assigned ${questionIds.length} questions to competition`, count: questionIds.length };
 }
 
-export async function getCompetitionQuestions(competitionId: string) {
+export async function getCompetitionQuestions(actor: Actor, competitionId: string) {
+  await loadManageableCompetition(actor, competitionId);
+
   const list = await CompetitionQuestion.find({ competitionId })
     .populate({
       path: 'questionId',

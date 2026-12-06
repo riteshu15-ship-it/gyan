@@ -8,8 +8,31 @@ on:
   workflow_dispatch:
 
 jobs:
+  # Lint-level checks and tests must pass before any APK is built
+  verify:
+    name: Type check and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Backend
+        working-directory: backend
+        run: |
+          npm ci
+          npx tsc --noEmit
+          npm test
+      - name: Frontend
+        working-directory: frontend
+        run: |
+          npm ci
+          npx tsc -b
+          npm test
+
   build-apk:
     name: Build Debug APK
+    needs: verify
     runs-on: ubuntu-latest
     defaults:
       run:

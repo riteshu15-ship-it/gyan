@@ -5,6 +5,7 @@ import { Team } from '../models/Team.js';
 import { TeamMember } from '../models/TeamMember.js';
 import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
+import { isFeatureEnabled } from '../middleware/featureFlag.js';
 import { createNotification } from './notification.service.js';
 
 export interface CompetitionFilterParams {
@@ -107,6 +108,11 @@ export async function registerForCompetition(
     throw AppError.forbidden(
       'Please verify your email address before registering for competitions.'
     );
+  }
+
+  // Squad competitions need the teams feature; individual competitions keep working without it
+  if (competition.participationMode === 'team' && !isFeatureEnabled('teams')) {
+    throw AppError.badRequest('Team competitions are not available right now.');
   }
 
   let finalTeamId: mongoose.Types.ObjectId;

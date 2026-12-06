@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Controller, useFieldArray, useForm } from 'react-hook-form';
 import { isCancel } from 'axios';
 import { toast } from 'sonner';
-import { CheckCircle2, Eye, ImageIcon, Plus, Search, Trash2, X } from 'lucide-react';
+import { CheckCircle2, Eye, ImageIcon, Plus, Search, Trash2, Upload, X } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Card } from '@/components/ui/Card';
@@ -17,11 +17,12 @@ import { Textarea } from '@/components/ui/Textarea';
 import { useAuth } from '@/hooks/useAuth';
 import { EDUCATION_LEVELS } from '@/lib/quiz';
 import { cn } from '@/lib/utils';
+import { ImportQuestionsModal } from '@/components/questions/ImportQuestionsModal';
 import api from '@/config/api';
 
 /* ═════════════════════════════ Types & constants ═════════════════════════════ */
 
-type QuestionType = 'single_choice' | 'multiple_correct' | 'true_false' | 'image_question';
+type QuestionType = 'single_choice' | 'multiple_correct' | 'true_false' | 'image_question' | 'text_answer' | 'fill_blank';
 type Difficulty = 'easy' | 'medium' | 'hard' | 'expert';
 
 interface QuestionItem {
@@ -67,6 +68,8 @@ interface QuestionFormValues {
   options: Array<{ text: string }>;
   /** Indices (into `options`) of the correct answers */
   correct: number[];
+  /** Typed-answer questions: accepted answers, one per line */
+  accepted: string;
 }
 
 const PAGE_SIZE = 20;
@@ -79,7 +82,12 @@ const TYPE_LABEL: Record<QuestionType, string> = {
   multiple_correct: 'Multiple correct',
   true_false: 'True / False',
   image_question: 'Image question',
+  text_answer: 'Typed answer',
+  fill_blank: 'Fill in the blank',
 };
+
+const isTypedType = (t: QuestionType) => t === 'text_answer' || t === 'fill_blank';
+const MAX_ACCEPTED = 20;
 
 const DIFFICULTY_BADGE: Record<Difficulty, 'success' | 'info' | 'warning' | 'error'> = {
   easy: 'success',
@@ -105,6 +113,7 @@ const DEFAULT_VALUES: QuestionFormValues = {
   image: '',
   options: blankOptions(),
   correct: [0],
+  accepted: '',
 };
 
 function errorMessage(err: unknown, fallback: string): string {
@@ -138,6 +147,7 @@ export function AdminQuestionsPage() {
 
   // Dialogs
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [viewing, setViewing] = useState<QuestionItem | null>(null);
   const [deleting, setDeleting] = useState<QuestionItem | null>(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
@@ -225,7 +235,7 @@ export function AdminQuestionsPage() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-col gap-4 border-b border-slate-200 pb-5 sm:flex-row sm:items-end sm:justify-between dark:border-white/10">
+      <header className="flex flex-col gap-4 border-b border-line pb-5 sm:flex-row sm:items-end sm:justify-between ">
         <div>
           <p className="eyebrow">Content</p>
           <h1 className="page-title mt-1">Question Bank</h1>
@@ -233,9 +243,14 @@ export function AdminQuestionsPage() {
             Curate questions across difficulty tiers and education levels. You see your own questions plus the shared bank.
           </p>
         </div>
-        <Button onClick={() => setIsCreateOpen(true)} leftIcon={<Plus className="h-4 w-4" />}>
-          Add question
-        </Button>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button variant="secondary" onClick={() => setIsImportOpen(true)} leftIcon={<Upload className="h-4 w-4" aria-hidden />}>
+            Import CSV
+          </Button>
+          <Button onClick={() => setIsCreateOpen(true)} leftIcon={<Plus className="h-4 w-4" />}>
+            Add question
+          </Button>
+        </div>
       </header>
 
       {/* Filters */}
@@ -276,16 +291,16 @@ export function AdminQuestionsPage() {
           </Select>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700 dark:text-slate-200">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-ink-body ">
             <input
               type="checkbox"
               checked={onlyMine}
               onChange={(e) => setOnlyMine(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 text-electric-600 focus:ring-electric-500"
+              className="h-4 w-4 rounded border-line-strong text-primary focus:ring-primary"
             />
             Only my questions
           </label>
-          <div className="flex items-center gap-3 text-sm text-slate-600 dark:text-slate-400">
+          <div className="flex items-center gap-3 text-sm text-ink-muted ">
             <span aria-live="polite">{loading ? 'Loading…' : `${meta.total} question${meta.total === 1 ? '' : 's'}`}</span>
             {hasFilters && (
               <Button size="sm" variant="ghost" onClick={clearFilters} leftIcon={<X className="h-3.5 w-3.5" />}>
@@ -333,11 +348,11 @@ export function AdminQuestionsPage() {
                         type="button"
                         onClick={() => setViewing(q)}
                         title={q.text}
-                        className="block w-full break-words text-left font-semibold leading-snug text-slate-900 hover:text-electric-700 dark:text-white dark:hover:text-sky-300"
+                        className="block w-full break-words text-left font-semibold leading-snug text-ink hover:text-primary "
                       >
                         <span className="line-clamp-2">{q.text}</span>
                       </button>
-                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      <p className="mt-1 text-xs text-ink-muted ">
                         {[subjectName(q), `${q.points} pts`, `${q.timeLimit}s`].filter(Boolean).join(' · ')}
                         {q.status === 'draft' && ' · Draft'}
                       </p>
@@ -352,9 +367,9 @@ export function AdminQuestionsPage() {
                         {q.difficulty}
                       </Badge>
                     </TableCell>
-                    <TableCell className="whitespace-nowrap text-xs text-slate-600 dark:text-slate-300">{TYPE_LABEL[q.type] ?? q.type}</TableCell>
-                    <TableCell className="whitespace-nowrap text-xs font-bold text-emerald-700 dark:text-emerald-400">
-                      {q.correctAnswers?.join(', ') || <span className="font-medium text-slate-500">Hidden</span>}
+                    <TableCell className="whitespace-nowrap text-xs text-ink-muted ">{TYPE_LABEL[q.type] ?? q.type}</TableCell>
+                    <TableCell className="whitespace-nowrap text-xs font-bold text-success ">
+                      {q.correctAnswers?.join(', ') || <span className="font-medium text-ink-muted">Hidden</span>}
                     </TableCell>
                     <TableCell>
                       <div className="flex items-center justify-end gap-1">
@@ -367,12 +382,12 @@ export function AdminQuestionsPage() {
                             variant="ghost"
                             onClick={() => setDeleting(q)}
                             aria-label="Delete question"
-                            className="px-2 text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10"
+                            className="px-2 text-danger-text hover:bg-danger-soft "
                           >
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         ) : (
-                          <span className="px-2 text-[11px] text-slate-500">Shared</span>
+                          <span className="px-2 text-xs text-ink-muted">Shared</span>
                         )}
                       </div>
                     </TableCell>
@@ -387,7 +402,7 @@ export function AdminQuestionsPage() {
             {questions.map((q) => (
               <li key={q._id}>
                 <Card className="space-y-3 p-4">
-                  <button type="button" onClick={() => setViewing(q)} className="block w-full break-words text-left font-semibold leading-snug text-slate-900 dark:text-white">
+                  <button type="button" onClick={() => setViewing(q)} className="block w-full break-words text-left font-semibold leading-snug text-ink ">
                     <span className="line-clamp-3">{q.text}</span>
                   </button>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -396,12 +411,12 @@ export function AdminQuestionsPage() {
                     <Badge size="sm">{TYPE_LABEL[q.type] ?? q.type}</Badge>
                     {q.status === 'draft' && <Badge variant="warning" size="sm">Draft</Badge>}
                   </div>
-                  <div className="flex items-center justify-between border-t border-slate-100 pt-3 dark:border-white/10">
-                    <span className="text-xs text-slate-500 dark:text-slate-400">{q.points} pts · {q.timeLimit}s</span>
+                  <div className="flex items-center justify-between border-t border-line pt-3 ">
+                    <span className="text-xs text-ink-muted ">{q.points} pts · {q.timeLimit}s</span>
                     <div className="flex gap-1">
                       <Button size="sm" variant="secondary" onClick={() => setViewing(q)} leftIcon={<Eye className="h-3.5 w-3.5" />}>View</Button>
                       {canDelete(q) && (
-                        <Button size="sm" variant="ghost" onClick={() => setDeleting(q)} aria-label="Delete question" className="px-2 text-rose-600 dark:text-rose-400">
+                        <Button size="sm" variant="ghost" onClick={() => setDeleting(q)} aria-label="Delete question" className="px-2 text-danger-text ">
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       )}
@@ -427,6 +442,16 @@ export function AdminQuestionsPage() {
         }}
       />
 
+      <ImportQuestionsModal
+        open={isImportOpen}
+        onClose={() => setIsImportOpen(false)}
+        onImported={() => {
+          setIsImportOpen(false);
+          setPage(1);
+          refresh();
+        }}
+      />
+
       <QuestionDetailModal question={viewing} onClose={() => setViewing(null)} />
 
       <Modal
@@ -446,7 +471,7 @@ export function AdminQuestionsPage() {
           </div>
         }
       >
-        <p className="line-clamp-4 break-words rounded-xl bg-slate-50 p-3 text-sm text-slate-800 dark:bg-white/5 dark:text-slate-200">{deleting?.text}</p>
+        <p className="line-clamp-4 break-words rounded-card bg-surface-muted p-3 text-sm text-ink ">{deleting?.text}</p>
       </Modal>
     </div>
   );
@@ -470,11 +495,11 @@ function QuestionDetailModal({ question, onClose }: { question: QuestionItem | n
             {q.status === 'draft' && <Badge variant="warning">Draft</Badge>}
           </div>
 
-          <p className="whitespace-pre-wrap break-words text-lg font-semibold leading-relaxed text-slate-900 dark:text-white" lang="hi">
+          <p className="whitespace-pre-wrap break-words text-lg font-semibold leading-relaxed text-ink " lang="hi">
             {q.text}
           </p>
 
-          {q.image && <img src={q.image} alt="" className="max-h-64 w-full rounded-xl border border-slate-200 object-contain dark:border-white/10" />}
+          {q.image && <img src={q.image} alt="" className="max-h-64 w-full rounded-card border border-line object-contain " />}
 
           <ul className="space-y-2" aria-label="Options">
             {q.options.map((o) => {
@@ -484,25 +509,25 @@ function QuestionDetailModal({ question, onClose }: { question: QuestionItem | n
                 <li
                   key={o.id}
                   className={cn(
-                    'flex items-start gap-3 rounded-xl border px-3.5 py-3 text-sm',
+                    'flex items-start gap-3 rounded-card border px-3.5 py-3 text-sm',
                     correct
-                      ? 'border-emerald-500/60 bg-emerald-50 dark:bg-emerald-500/10'
-                      : 'border-slate-200 bg-white dark:border-white/10 dark:bg-white/5'
+                      ? 'border-success/30 bg-success-soft '
+                      : 'border-line bg-surface '
                   )}
                 >
-                  <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-lg text-xs font-extrabold', correct ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-700 dark:bg-white/10 dark:text-slate-200')}>
+                  <span className={cn('grid h-7 w-7 shrink-0 place-items-center rounded-input text-xs font-bold', correct ? 'bg-success text-surface' : 'bg-surface-muted text-ink-body ')}>
                     {o.id}
                   </span>
-                  <span className="min-w-0 flex-1 break-words pt-0.5 text-slate-900 dark:text-slate-100" lang="hi">{o.text}</span>
-                  {correct && <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-label="Correct answer" />}
+                  <span className="min-w-0 flex-1 break-words pt-0.5 text-ink " lang="hi">{o.text}</span>
+                  {correct && <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-label="Correct answer" />}
                 </li>
               );
             })}
           </ul>
 
           {q.explanation && (
-            <div className="rounded-xl bg-electric-50 p-4 text-sm text-slate-800 dark:bg-electric-500/10 dark:text-slate-200">
-              <p className="mb-1 text-xs font-bold uppercase tracking-wide text-electric-700 dark:text-sky-300">Explanation</p>
+            <div className="rounded-card bg-primary-soft p-4 text-sm text-ink ">
+              <p className="mb-1 text-xs font-bold uppercase tracking-wide text-primary ">Explanation</p>
               <p className="whitespace-pre-wrap break-words" lang="hi">{q.explanation}</p>
             </div>
           )}
@@ -542,6 +567,7 @@ function QuestionFormModal({
   const type = watch('type');
   const correct = watch('correct');
   const isTrueFalse = type === 'true_false';
+  const isTyped = isTypedType(type);
   const isImage = type === 'image_question';
 
   // Fresh form every time the dialog opens
@@ -591,8 +617,23 @@ function QuestionFormModal({
   };
 
   const onSubmit = async (v: QuestionFormValues) => {
+    const typedQuestion = isTypedType(v.type);
+    const acceptedAnswers = Array.from(new Set(v.accepted.split('\n').map((a) => a.trim()).filter(Boolean)));
     const picked = v.correct.filter((i) => i < v.options.length);
-    if (picked.length === 0) {
+    if (typedQuestion) {
+      if (acceptedAnswers.length === 0) {
+        setAnswerError('Add at least one accepted answer.');
+        return;
+      }
+      if (acceptedAnswers.length > MAX_ACCEPTED) {
+        setAnswerError(`Use at most ${MAX_ACCEPTED} accepted answers.`);
+        return;
+      }
+      if (v.type === 'fill_blank' && !v.text.includes('____')) {
+        setAnswerError('Write the blank as ____ (four underscores) in the question text.');
+        return;
+      }
+    } else if (picked.length === 0) {
       setAnswerError('Select the correct answer by clicking its letter.');
       return;
     }
@@ -601,8 +642,8 @@ function QuestionFormModal({
       await api.post('/questions', {
         text: v.text.trim(),
         type: v.type,
-        options: v.options.map((o, i) => ({ id: letter(i), text: o.text.trim() })),
-        correctAnswers: picked.map(letter),
+        options: typedQuestion ? [] : v.options.map((o, i) => ({ id: letter(i), text: o.text.trim() })),
+        correctAnswers: typedQuestion ? acceptedAnswers : picked.map(letter),
         explanation: v.explanation.trim() || undefined,
         image: v.type === 'image_question' ? v.image.trim() : undefined,
         subjectId: v.subjectId,
@@ -699,12 +740,37 @@ function QuestionFormModal({
           )}
         </section>
 
+        {/* ── Accepted answers (typed questions) ── */}
+        {isTyped && (
+          <section className="space-y-3" aria-labelledby="sec-accepted">
+            <h3 id="sec-accepted" className="eyebrow">Accepted answers</h3>
+            <Textarea
+              label="Accepted answers"
+              required
+              rows={4}
+              placeholder={'One answer per line, for example:\nNew Delhi\nDelhi'}
+              helperText={
+                type === 'fill_blank'
+                  ? 'Write the blank as ____ in the question text. Capitals, spaces and punctuation are ignored, and digits in Hindi, Marathi or English match each other.'
+                  : 'Capitals, spaces and punctuation are ignored, and digits in Hindi, Marathi or English match each other. Add every spelling you accept.'
+              }
+              {...register('accepted')}
+            />
+            {answerError && (
+              <p role="alert" className="text-xs font-medium text-danger-text ">
+                {answerError}
+              </p>
+            )}
+          </section>
+        )}
+
         {/* ── Answers ── */}
+        {!isTyped && (
         <section className="space-y-3" aria-labelledby="sec-answers">
           <div className="flex items-end justify-between gap-3">
             <div>
               <h3 id="sec-answers" className="eyebrow">Answer options</h3>
-              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">{optionHint}</p>
+              <p className="mt-1 text-xs text-ink-muted ">{optionHint}</p>
             </div>
             {!isTrueFalse && fields.length < MAX_OPTIONS && (
               <Button size="sm" variant="secondary" leftIcon={<Plus className="h-3.5 w-3.5" />} onClick={() => append({ text: '' })}>
@@ -727,10 +793,10 @@ function QuestionFormModal({
                       aria-label={`Option ${letter(index)}${isCorrect ? ', correct answer' : ''}`}
                       onClick={() => toggleCorrect(index)}
                       className={cn(
-                        'mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-xl border-2 text-sm font-extrabold transition',
+                        'mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-card border-2 text-sm font-bold transition',
                         isCorrect
-                          ? 'border-emerald-600 bg-emerald-600 text-white shadow-sm'
-                          : 'border-slate-300 bg-white text-slate-700 hover:border-emerald-500 hover:text-emerald-700 dark:border-white/15 dark:bg-white/5 dark:text-slate-200'
+                          ? 'border-success/40 bg-success text-surface shadow-sm'
+                          : 'border-line-strong bg-surface text-ink-body hover:border-success/40 hover:text-success '
                       )}
                     >
                       {isCorrect ? <CheckCircle2 className="h-5 w-5" aria-hidden /> : letter(index)}
@@ -746,7 +812,7 @@ function QuestionFormModal({
                             placeholder={`Option ${letter(index)}`}
                             readOnly={isTrueFalse}
                             error={optError}
-                            className={cn(isCorrect && 'border-emerald-500/70')}
+                            className={cn(isCorrect && 'border-success/30')}
                             {...f}
                           />
                         )}
@@ -758,7 +824,7 @@ function QuestionFormModal({
                         variant="ghost"
                         aria-label={`Remove option ${letter(index)}`}
                         onClick={() => removeOption(index)}
-                        className="mt-0.5 h-10 px-2.5 text-slate-500 hover:text-rose-600"
+                        className="mt-0.5 h-10 px-2.5 text-ink-muted hover:text-danger-text"
                       >
                         <X className="h-4 w-4" />
                       </Button>
@@ -769,11 +835,12 @@ function QuestionFormModal({
             })}
           </ul>
           {answerError && (
-            <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
+            <p role="alert" className="text-xs font-medium text-danger-text ">
               {answerError}
             </p>
           )}
         </section>
+        )}
 
         {/* ── Settings ── */}
         <section className="space-y-4" aria-labelledby="sec-settings">

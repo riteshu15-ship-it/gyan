@@ -42,6 +42,7 @@ export async function updateUserProfile(
     state?: string;
     country?: string;
     educationLevel?: string;
+    hideFromLeaderboards?: boolean;
   }
 ) {
   const user = await User.findById(userId);
@@ -55,6 +56,7 @@ export async function updateUserProfile(
   if (updateData.state !== undefined) user.state = updateData.state;
   if (updateData.country !== undefined) user.country = updateData.country;
   if (updateData.educationLevel !== undefined) user.educationLevel = updateData.educationLevel;
+  if (updateData.hideFromLeaderboards !== undefined) user.hideFromLeaderboards = updateData.hideFromLeaderboards;
 
   await user.save();
   return user.toPublicJSON();

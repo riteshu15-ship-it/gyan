@@ -57,11 +57,11 @@ function AssignmentFormFields({
         <Input label="Deadline" type="datetime-local" required value={form.dueAt} onChange={(e) => setForm({ ...form, dueAt: e.target.value })} />
         <Input label="Opens (optional)" type="datetime-local" value={form.openAt} onChange={(e) => setForm({ ...form, openAt: e.target.value })} helperText="Blank = right away" />
       </div>
-      <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-slate-900/[0.03] p-3 dark:bg-white/5">
+      <label className="flex cursor-pointer items-start gap-3 rounded-card bg-surface-muted p-3 ">
         <input type="checkbox" checked={form.allowLate} onChange={(e) => setForm({ ...form, allowLate: e.target.checked })} className="mt-1 h-4 w-4 rounded" />
         <span>
-          <span className="block text-sm font-semibold text-slate-900 dark:text-white">Accept late work</span>
-          <span className="block text-xs text-slate-600 dark:text-slate-300">After the deadline students can still play, and you see it marked “late”.</span>
+          <span className="block text-sm font-semibold text-ink ">Accept late work</span>
+          <span className="block text-xs text-ink-muted ">After the deadline students can still play, and you see it marked “late”.</span>
         </span>
       </label>
       <Input label="Note for students (optional)" value={form.note} maxLength={500} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder="e.g. Revise chapter 3 first" />
@@ -201,7 +201,7 @@ export function ClassDetailPage() {
     return (
       <div className="mx-auto max-w-lg space-y-4">
         <EmptyState icon={UserMinus} title="Class unavailable" description={apiError(error, 'You can only open your own classes.')} />
-        <Link to="/studio/classes" className="text-sm font-semibold text-electric-600 dark:text-sky-200">← Back to classes</Link>
+        <Link to="/studio/classes" className="text-sm font-semibold text-primary ">← Back to classes</Link>
       </div>
     );
   }
@@ -215,19 +215,19 @@ export function ClassDetailPage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
         <div>
-          <Link to="/studio/classes" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white">
+          <Link to="/studio/classes" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink ">
             <ArrowLeft className="h-4 w-4" aria-hidden /> Classes
           </Link>
-          <h1 className="mt-1 flex flex-wrap items-center gap-2 font-display text-2xl font-extrabold text-slate-900 dark:text-white sm:text-3xl">
+          <h1 className="mt-1 flex flex-wrap items-center gap-2 font-display text-2xl font-bold text-ink sm:text-3xl">
             {cls.name} {archived && <Badge>Archived</Badge>}
           </h1>
-          {cls.description && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{cls.description}</p>}
+          {cls.description && <p className="mt-1 text-sm text-ink-muted ">{cls.description}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" leftIcon={<Pencil className="h-4 w-4" />} onClick={() => { setNameDraft(cls.name); setRenameOpen(true); }}>Rename</Button>
           <Button variant="secondary" onClick={() => patchClass.mutate({ status: archived ? 'active' : 'archived' })}>{archived ? 'Unarchive' : 'Archive'}</Button>
           {!hasAssignments && (
-            <Button variant="ghost" className="text-rose-600" aria-label="Delete class" onClick={() => window.confirm(`Delete “${cls.name}”?`) && deleteClass.mutate()}>
+            <Button variant="ghost" className="text-danger-text" aria-label="Delete class" onClick={() => window.confirm(`Delete “${cls.name}”?`) && deleteClass.mutate()}>
               <Trash2 className="h-4 w-4" />
             </Button>
           )}
@@ -236,8 +236,8 @@ export function ClassDetailPage() {
 
       <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Class code · students type this to join</p>
-          <p className="font-mono text-2xl font-extrabold tracking-[0.3em] text-slate-900 dark:text-white">{cls.joinCode}</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted ">Class code · students type this to join</p>
+          <p className="font-mono text-2xl font-bold tracking-[0.3em] text-ink ">{cls.joinCode}</p>
         </div>
         <div className="flex gap-2">
           <Button variant="secondary" leftIcon={<Copy className="h-4 w-4" />} onClick={async () => ((await copyText(cls.joinCode)) ? toast.success('Class code copied') : toast.error('Could not copy'))}>Copy</Button>
@@ -248,7 +248,7 @@ export function ClassDetailPage() {
       {/* ── Assignments ── */}
       <section className="space-y-3" aria-labelledby="asg-title">
         <div className="flex items-center justify-between gap-3">
-          <h2 id="asg-title" className="font-display text-xl font-bold text-slate-900 dark:text-white">Assignments</h2>
+          <h2 id="asg-title" className="font-display text-xl font-bold text-ink ">Assignments</h2>
           <Button leftIcon={<Plus className="h-4 w-4" />} disabled={archived} onClick={() => setAssignOpen(true)}>Assign a quiz</Button>
         </div>
         {hasAssignments ? (
@@ -262,8 +262,8 @@ export function ClassDetailPage() {
                   <Card className={cn('space-y-3 p-4', cancelled && 'opacity-60')}>
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="min-w-0">
-                        <p className="font-display text-lg font-bold text-slate-900 dark:text-white">{a.quizTitle}</p>
-                        <p className={cn('inline-flex items-center gap-1.5 text-sm font-semibold', cancelled ? 'text-slate-500' : due.overdue ? 'text-rose-600 dark:text-rose-400' : 'text-slate-700 dark:text-slate-200')}>
+                        <p className="font-display text-lg font-bold text-ink ">{a.quizTitle}</p>
+                        <p className={cn('inline-flex items-center gap-1.5 text-sm font-semibold', cancelled ? 'text-ink-muted' : due.overdue ? 'text-danger-text ' : 'text-ink-body ')}>
                           <CalendarClock className="h-4 w-4" aria-hidden />
                           {new Date(a.dueAt).toLocaleString()} · {cancelled ? 'Cancelled' : due.text}
                           {a.allowLate && !cancelled && <Badge size="sm">Late OK</Badge>}
@@ -271,7 +271,7 @@ export function ClassDetailPage() {
                       </div>
                       {!cancelled && (
                         <div className="flex flex-wrap gap-2">
-                          <Link to={`/studio/assignments/${a._id}`} className="glass inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
+                          <Link to={`/studio/assignments/${a._id}`} className="glass inline-flex h-9 items-center gap-1.5 rounded-card px-3 text-sm font-semibold text-ink ">
                             <BarChart3 className="h-3.5 w-3.5" aria-hidden /> Progress
                           </Link>
                           <Button
@@ -285,7 +285,7 @@ export function ClassDetailPage() {
                           >
                             Edit
                           </Button>
-                          <Button size="sm" variant="ghost" className="text-rose-600" aria-label={`Remove ${a.quizTitle}`} onClick={() => window.confirm(`Remove “${a.quizTitle}” from this class?`) && removeAssignment.mutate(a._id)}>
+                          <Button size="sm" variant="ghost" className="text-danger-text" aria-label={`Remove ${a.quizTitle}`} onClick={() => window.confirm(`Remove “${a.quizTitle}” from this class?`) && removeAssignment.mutate(a._id)}>
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
@@ -299,11 +299,11 @@ export function ClassDetailPage() {
                           aria-valuemax={100}
                           aria-valuenow={pct}
                           aria-label={`${a.quizTitle} submissions`}
-                          className="h-2 overflow-hidden rounded-full bg-slate-900/10 dark:bg-white/10"
+                          className="h-2 overflow-hidden rounded-full bg-surface-muted "
                         >
-                          <div className="h-full rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
+                          <div className="h-full rounded-full bg-success" style={{ width: `${pct}%` }} />
                         </div>
-                        <p className="text-xs text-slate-600 dark:text-slate-300">{a.submittedCount} of {a.memberCount} students submitted</p>
+                        <p className="text-xs text-ink-muted ">{a.submittedCount} of {a.memberCount} students submitted</p>
                       </div>
                     )}
                   </Card>
@@ -318,48 +318,48 @@ export function ClassDetailPage() {
 
       {/* ── Students ── */}
       <section className="space-y-3" aria-labelledby="stu-title">
-        <h2 id="stu-title" className="font-display text-xl font-bold text-slate-900 dark:text-white">
-          Students <span className="text-base font-semibold text-slate-500">({members.length})</span>
+        <h2 id="stu-title" className="font-display text-xl font-bold text-ink ">
+          Students <span className="text-base font-semibold text-ink-muted">({members.length})</span>
         </h2>
         <Card className="space-y-3 p-4">
-          <label htmlFor="add-emails" className="block text-sm font-semibold text-slate-800 dark:text-slate-100">Add students by email</label>
+          <label htmlFor="add-emails" className="block text-sm font-semibold text-ink ">Add students by email</label>
           <textarea
             id="add-emails"
             value={emails}
             onChange={(e) => setEmails(e.target.value)}
             rows={3}
             placeholder="asha@example.com, ben@example.com (they need a GYAN-26 student account)"
-            className="glass w-full rounded-2xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-electric-500"
+            className="glass w-full rounded-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary"
           />
           <div className="flex justify-end">
             <Button leftIcon={<UserPlus className="h-4 w-4" />} loading={addMembers.isPending} disabled={!emails.trim() || archived} onClick={() => addMembers.mutate()}>Add students</Button>
           </div>
           {addResult && (
-            <ul className="space-y-1 text-xs text-slate-700 dark:text-slate-200" aria-live="polite">
+            <ul className="space-y-1 text-xs text-ink-body " aria-live="polite">
               {addResult.added.length > 0 && <li>✓ Added: {addResult.added.join(', ')}</li>}
               {addResult.alreadyIn.length > 0 && <li>Already in the class: {addResult.alreadyIn.join(', ')}</li>}
-              {addResult.notFound.length > 0 && <li className="text-amber-700 dark:text-amber-300">No account found: {addResult.notFound.join(', ')}. Ask them to sign up, or share the class code.</li>}
-              {addResult.notStudent.length > 0 && <li className="text-amber-700 dark:text-amber-300">Not a student account: {addResult.notStudent.join(', ')}</li>}
+              {addResult.notFound.length > 0 && <li className="text-accent-text ">No account found: {addResult.notFound.join(', ')}. Ask them to sign up, or share the class code.</li>}
+              {addResult.notStudent.length > 0 && <li className="text-accent-text ">Not a student account: {addResult.notStudent.join(', ')}</li>}
             </ul>
           )}
         </Card>
 
         {members.length > 0 ? (
-          <ul className="divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 dark:divide-slate-800 dark:border-slate-800">
+          <ul className="divide-y divide-line overflow-hidden rounded-card border border-line ">
             {members.map((m) => (
-              <li key={m.userId} className="flex items-center justify-between gap-3 bg-white/50 px-4 py-3 dark:bg-white/[0.03]">
+              <li key={m.userId} className="flex items-center justify-between gap-3 bg-surface px-4 py-3 ">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{m.name}</p>
-                  <p className="truncate text-xs text-slate-600 dark:text-slate-300">{m.email}{m.educationLevel ? ` · ${m.educationLevel}` : ''}</p>
+                  <p className="truncate text-sm font-semibold text-ink ">{m.name}</p>
+                  <p className="truncate text-xs text-ink-muted ">{m.email}{m.educationLevel ? ` · ${m.educationLevel}` : ''}</p>
                 </div>
-                <Button size="sm" variant="ghost" className="text-rose-600" aria-label={`Remove ${m.name}`} onClick={() => window.confirm(`Remove ${m.name} from this class?`) && removeMember.mutate(m.userId)}>
+                <Button size="sm" variant="ghost" className="text-danger-text" aria-label={`Remove ${m.name}`} onClick={() => window.confirm(`Remove ${m.name} from this class?`) && removeMember.mutate(m.userId)}>
                   <UserMinus className="h-4 w-4" />
                 </Button>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-600 dark:border-slate-700 dark:text-slate-300">
+          <p className="rounded-card border border-dashed border-line-strong p-6 text-center text-sm text-ink-muted ">
             No students yet. Share the class code <strong className="font-mono">{cls.joinCode}</strong>, or add them by email above.
           </p>
         )}
@@ -376,7 +376,7 @@ export function ClassDetailPage() {
           }}
         >
           {quizzes && publishedQuizzes.length === 0 ? (
-            <p className="rounded-2xl bg-amber-400/15 p-3 text-sm text-slate-800 dark:text-slate-100">
+            <p className="rounded-card bg-accent-soft p-3 text-sm text-ink ">
               You have no published quizzes yet. <Link to="/studio" className="font-semibold underline">Publish one first</Link>, then come back.
             </p>
           ) : (

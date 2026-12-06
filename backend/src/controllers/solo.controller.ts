@@ -19,7 +19,8 @@ export const answer = asyncHandler(async (req: Request, res: Response) => {
     req.user!,
     attemptId(req),
     req.body.questionId,
-    req.body.selectedOptions
+    req.body.selectedOptions,
+    req.body.typedAnswer
   );
   res.status(200).json({ success: true, data });
 });

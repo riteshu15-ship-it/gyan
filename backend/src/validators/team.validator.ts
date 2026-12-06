@@ -5,7 +5,7 @@ export const createTeamSchema = z.object({
   description: z.string().max(300).optional(),
   category: z.string().min(1, 'Category is required'),
   size: z.union([z.literal(2), z.literal(4), z.literal(6)], {
-    errorMap: () => ({ message: 'Team size must be 2, 4, or 6' }),
+    message: 'Team size must be 2, 4, or 6',
   }),
 });
 

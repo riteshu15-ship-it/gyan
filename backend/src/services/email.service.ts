@@ -163,3 +163,20 @@ export async function sendTeacherInviteEmail(user: IUser, token: string, invited
   );
   await sendEmail({ to: user.email, toName: user.name, subject: 'You have been added as a teacher — GYAN-26', html });
 }
+
+/** Send the 6-digit code that proves someone owns the email they are registering with. */
+export async function sendRegistrationOtpEmail(to: string, code: string): Promise<void> {
+  const html = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+      <div style="text-align: center; padding: 20px 0;">
+        <h1 style="color: #2563eb; margin: 0;">GYAN-26</h1>
+      </div>
+      <div style="background: #f8fafc; border-radius: 8px; padding: 30px; text-align: center;">
+        <h2 style="color: #1e293b; margin-top: 0;">Your verification code</h2>
+        <p style="color: #475569;">Enter this code in the app to finish creating your account.</p>
+        <p style="font-size: 36px; letter-spacing: 10px; font-weight: bold; color: #1e293b; margin: 24px 0;">${esc(code)}</p>
+        <p style="color: #64748b; font-size: 12px;">This code expires in 10 minutes. If you didn't try to register on GYAN-26, you can safely ignore this email.</p>
+      </div>
+    </div>`;
+  await sendEmail({ to, subject: `${code} is your GYAN-26 verification code`, html });
+}

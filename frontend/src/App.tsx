@@ -4,6 +4,7 @@ import { Toaster } from 'sonner';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { ProtectedRoute } from '@/components/layout/ProtectedRoute';
 import { AppLayout } from '@/components/layout/AppLayout';
+import { FeatureRoute } from '@/components/layout/FeatureRoute';
 import { AuthPage } from '@/pages/AuthPage';
 import { VerifyEmailPage } from '@/pages/VerifyEmailPage';
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
@@ -17,11 +18,11 @@ import { GameLobbyPage } from '@/pages/GameLobbyPage';
 import { GameArenaPage } from '@/pages/GameArenaPage';
 import { ResultScorecardPage } from '@/pages/ResultScorecardPage';
 import { LeaderboardPage } from '@/pages/LeaderboardPage';
-import { MatchHistoryPage } from '@/pages/MatchHistoryPage';
+import { MyResultsPage } from '@/pages/MyResultsPage';
+import { ResultsEntry } from '@/components/layout/ResultsEntry';
 import { VerifyCertificatePage } from '@/pages/VerifyCertificatePage';
 import { CertificatesPage } from '@/pages/CertificatesPage';
 import { SupportPage } from '@/pages/SupportPage';
-import { InstructionsPage } from '@/pages/InstructionsPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { AdminLayout } from '@/components/layout/AdminLayout';
 import { AdminDashboardPage } from '@/pages/admin/AdminDashboardPage';
@@ -41,6 +42,8 @@ import { QuizResultsPage } from '@/pages/studio/QuizResultsPage';
 import { StudioClassesPage } from '@/pages/studio/StudioClassesPage';
 import { ClassDetailPage } from '@/pages/studio/ClassDetailPage';
 import { AssignmentProgressPage } from '@/pages/studio/AssignmentProgressPage';
+import { PrivacyPolicyPage } from '@/pages/legal/PrivacyPolicyPage';
+import { TermsPage } from '@/pages/legal/TermsPage';
 import { NativeAppManager } from '@/components/native/NativeAppManager';
 
 const queryClient = new QueryClient({
@@ -65,6 +68,8 @@ export function App() {
             <Route path="/verify-email" element={<VerifyEmailPage />} />
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             <Route path="/verify-certificate/:certificateId" element={<VerifyCertificatePage />} />
+            <Route path="/privacy" element={<PrivacyPolicyPage />} />
+            <Route path="/terms" element={<TermsPage />} />
 
             {/* Protected routes wrapped in AppLayout */}
             <Route element={<ProtectedRoute />}>
@@ -72,7 +77,10 @@ export function App() {
                 <Route path="/dashboard" element={<DashboardPage />} />
                 <Route path="/competitions" element={<CompetitionsPage />} />
                 <Route path="/competitions/:id" element={<CompetitionDetailPage />} />
-                <Route path="/teams" element={<TeamsPage />} />
+                {/* Teams are behind FEATURE_TEAMS; visiting while off redirects to the dashboard */}
+                <Route element={<FeatureRoute feature="teams" />}>
+                  <Route path="/teams" element={<TeamsPage />} />
+                </Route>
                 <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
 
@@ -82,18 +90,22 @@ export function App() {
 
                 {/* Results, Leaderboard & History (Phase 5) */}
                 <Route path="/leaderboard" element={<LeaderboardPage />} />
-                <Route path="/results" element={<ResultScorecardPage />} />
+                <Route path="/my-results" element={<MyResultsPage />} />
+                <Route path="/results" element={<ResultsEntry />} />
                 <Route path="/results/:id" element={<ResultScorecardPage />} />
-                <Route path="/history" element={<MatchHistoryPage />} />
+                {/* Old URLs keep working */}
+                <Route path="/history" element={<Navigate to="/my-results?tab=competitions" replace />} />
 
                 {/* Verifiable Certificates (Phase 6) */}
                 <Route path="/certificates" element={<CertificatesPage />} />
 
-                {/* Donations & Indian UPI Support (Phase 7) */}
-                <Route path="/support" element={<SupportPage />} />
-                <Route path="/donate" element={<Navigate to="/support" replace />} />
+                {/* Donations are behind FEATURE_DONATIONS; visiting while off redirects to the dashboard */}
+                <Route element={<FeatureRoute feature="donations" />}>
+                  <Route path="/support" element={<SupportPage />} />
+                </Route>
 
-                <Route path="/instructions" element={<InstructionsPage />} />
+                {/* The old instructions page is now the Help drawer */}
+                <Route path="/instructions" element={<Navigate to="/dashboard?help=1" replace />} />
 
                 {/* Solo play: quizzes + practice (every role) */}
                 <Route path="/quizzes" element={<QuizzesPage />} />
@@ -116,6 +128,7 @@ export function App() {
                 <Route path="classes/:id" element={<ClassDetailPage />} />
                 <Route path="assignments/:id" element={<AssignmentProgressPage />} />
                 <Route path="questions" element={<AdminQuestionsPage />} />
+                <Route path="competitions" element={<AdminCompetitionsPage />} />
               </Route>
             </Route>
 

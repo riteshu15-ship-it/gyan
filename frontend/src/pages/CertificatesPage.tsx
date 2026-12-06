@@ -54,13 +54,13 @@ export function CertificatesPage() {
   return (
     <div className="max-w-5xl mx-auto space-y-8 animate-in fade-in-50 duration-200 pb-16">
       {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-line ">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold font-display text-slate-900 dark:text-white flex items-center gap-2">
-            <Award className="w-7 h-7 text-brand-gold" />
+          <h1 className="text-2xl sm:text-3xl font-bold font-display text-ink flex items-center gap-2">
+            <Award className="w-7 h-7 text-accent-text" />
             <span>My Verifiable Certificates</span>
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 mt-1">
+          <p className="text-xs sm:text-sm text-ink-muted mt-1">
             Official, tamper-proof academic credentials with dynamic verification QR codes.
           </p>
         </div>
@@ -76,8 +76,8 @@ export function CertificatesPage() {
 
       {loading ? (
         <div className="py-20 text-center">
-          <div className="w-10 h-10 border-4 border-brand-blue/30 border-t-brand-blue rounded-full animate-spin mx-auto" />
-          <p className="mt-3 text-sm text-slate-500">Loading your credentials...</p>
+          <div className="w-10 h-10 border-4 border-primary/30 border-t-brand-blue rounded-full animate-spin mx-auto" />
+          <p className="mt-3 text-sm text-ink-muted">Loading your credentials...</p>
         </div>
       ) : certificates.length === 0 ? (
         <EmptyState
@@ -95,19 +95,19 @@ export function CertificatesPage() {
             return (
               <div
                 key={cert._id}
-                className="rounded-3xl border-2 border-amber-300/80 dark:border-amber-700/60 bg-[#FCF9F2] dark:bg-slate-900 p-6 shadow-md hover:shadow-lg transition-all space-y-5 relative overflow-hidden flex flex-col justify-between"
+                className="rounded-hero border-2 border-accent/30 bg-surface p-6 shadow-md hover:shadow-lg transition-all space-y-5 relative overflow-hidden flex flex-col justify-between"
               >
                 {/* Decorative Gold Header Band */}
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-xl bg-amber-400 text-slate-900 flex items-center justify-center font-bold text-sm shadow-sm">
+                    <div className="w-8 h-8 rounded-card bg-accent text-accent-on flex items-center justify-center font-bold text-sm shadow-sm">
                       G
                     </div>
                     <div>
-                      <p className="text-[10px] uppercase font-bold tracking-wider text-amber-700 dark:text-amber-400">
+                      <p className="text-xs uppercase font-bold tracking-wider text-accent-text ">
                         GYAN-26 Official
                       </p>
-                      <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+                      <p className="text-xs font-semibold text-ink ">
                         {cert.kind === 'quiz' ? 'Certificate of Achievement' : 'Certificate of Merit'}
                       </p>
                     </div>
@@ -128,11 +128,11 @@ export function CertificatesPage() {
 
                 {/* Tournament Info */}
                 <div className="space-y-1.5">
-                  <h3 className="text-lg font-bold font-display text-slate-900 dark:text-white leading-snug">
+                  <h3 className="text-lg font-bold font-display text-ink leading-snug">
                     {cert.competition.name}
                   </h3>
                   {cert.kind === 'quiz' ? (
-                    <p className="text-xs text-slate-600 dark:text-slate-300">
+                    <p className="text-xs text-ink-muted ">
                       Quiz • <strong>{cert.competition.category}</strong>
                       {cert.issuerName && (
                         <>
@@ -141,42 +141,42 @@ export function CertificatesPage() {
                       )}
                     </p>
                   ) : (
-                    <p className="text-xs text-slate-600 dark:text-slate-300">
+                    <p className="text-xs text-ink-muted ">
                       Category: <strong>{cert.competition.category}</strong> • Squad:{' '}
                       <strong>{cert.team.name}</strong>
                     </p>
                   )}
-                  <p className="text-[11px] font-mono text-slate-600 dark:text-slate-400 mt-1">
+                  <p className="text-xs font-mono text-ink-muted mt-1">
                     ID: {cert.certificateId}
                   </p>
                 </div>
 
                 {/* Performance Pill Grid */}
-                <div className="grid grid-cols-3 gap-2.5 p-3 rounded-2xl bg-white/70 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800 text-center">
+                <div className="grid grid-cols-3 gap-2.5 p-3 rounded-card bg-surface border border-line text-center">
                   <div>
-                    <span className="text-[9px] uppercase font-bold text-slate-600 dark:text-slate-400">
+                    <span className="text-xs uppercase font-bold text-ink-muted ">
                       {cert.kind === 'quiz' ? 'Result' : 'Rank'}
                     </span>
-                    <p className="text-base font-black font-display text-amber-600 dark:text-amber-400">
+                    <p className="text-base font-bold font-display text-accent-text ">
                       {cert.kind === 'quiz' ? 'Passed' : `#${cert.rank}`}
                     </p>
                   </div>
                   <div>
-                    <span className="text-[9px] uppercase font-bold text-slate-600 dark:text-slate-400">Score</span>
-                    <p className="text-base font-black font-display text-brand-blue">
+                    <span className="text-xs uppercase font-bold text-ink-muted ">Score</span>
+                    <p className="text-base font-bold font-display text-primary">
                       {cert.kind === 'quiz' && cert.maxScore ? `${cert.score}/${cert.maxScore}` : cert.score}
                     </p>
                   </div>
                   <div>
-                    <span className="text-[9px] uppercase font-bold text-slate-600 dark:text-slate-400">Accuracy</span>
-                    <p className="text-base font-black font-display text-emerald-600 dark:text-emerald-400">
+                    <span className="text-xs uppercase font-bold text-ink-muted ">Accuracy</span>
+                    <p className="text-base font-bold font-display text-success ">
                       {Math.round(cert.accuracy * 100)}%
                     </p>
                   </div>
                 </div>
 
                 {/* Action Bar */}
-                <div className="pt-2 border-t border-amber-200/60 dark:border-slate-800 flex items-center justify-between gap-3">
+                <div className="pt-2 border-t border-accent/30 flex items-center justify-between gap-3">
                   {isReady ? (
                     <>
                       <Button
@@ -207,14 +207,14 @@ export function CertificatesPage() {
                         href={`/verify-certificate/${cert.certificateId}`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="p-2 text-slate-500 hover:text-slate-900 dark:hover:text-white"
+                        className="p-2 text-ink-muted hover:text-ink "
                         title="Open Verification Page"
                       >
                         <ExternalLink className="w-4 h-4" />
                       </a>
                     </>
                   ) : (
-                    <p className="text-xs text-amber-700 dark:text-amber-400 font-medium py-1">
+                    <p className="text-xs text-accent-text font-medium py-1">
                       Your certificate is being generated. Please try again shortly.
                     </p>
                   )}

@@ -110,28 +110,28 @@ export function StreakCard({
   return (
     <Card className={cn('flex flex-col gap-4 p-5 sm:flex-row sm:items-center', className)}>
       <div className="flex items-center gap-4">
-        <span className={cn('grid h-16 w-16 shrink-0 place-items-center rounded-3xl', streak > 0 ? 'bg-orange-500/15' : 'bg-slate-900/5 dark:bg-white/10')}>
-          <Flame className={cn('h-9 w-9', streak > 0 ? 'animate-flame text-orange-500' : 'text-slate-400')} aria-hidden />
+        <span className={cn('grid h-16 w-16 shrink-0 place-items-center rounded-hero', streak > 0 ? 'bg-accent-soft' : 'bg-surface-muted ')}>
+          <Flame className={cn('h-9 w-9', streak > 0 ? 'animate-flame text-accent-text' : 'text-ink-muted')} aria-hidden />
         </span>
         <div>
-          <p className="font-display text-3xl font-extrabold text-slate-900 dark:text-white">
+          <p className="font-display text-3xl font-bold text-ink ">
             {streak} <span className="text-base font-bold">day{streak === 1 ? '' : 's'}</span>
           </p>
-          <p className="text-xs text-slate-600 dark:text-slate-300">Best streak: {longest} day{longest === 1 ? '' : 's'}</p>
+          <p className="text-xs text-ink-muted ">Best streak: {longest} day{longest === 1 ? '' : 's'}</p>
         </div>
       </div>
       <div className="flex-1 space-y-2">
-        <p className="text-sm text-slate-700 dark:text-slate-200">{message}</p>
+        <p className="text-sm text-ink-body ">{message}</p>
         <ol className="flex gap-1.5" aria-label="Last 7 days">
           {days.map((on, i) => (
             <li key={i} className="flex flex-col items-center gap-1">
               <span
-                className={cn('grid h-7 w-7 place-items-center rounded-full text-[10px] font-bold', on ? 'bg-orange-500 text-white' : 'bg-slate-900/10 text-slate-500 dark:bg-white/10')}
+                className={cn('grid h-7 w-7 place-items-center rounded-full text-xs font-bold', on ? 'bg-accent text-accent-on' : 'bg-surface-muted text-ink-muted ')}
                 aria-label={on ? 'Played' : 'Not played'}
               >
                 {on ? <Flame className="h-3.5 w-3.5" aria-hidden /> : ''}
               </span>
-              <span className={cn('text-[10px]', i === days.length - 1 ? 'font-bold text-slate-900 dark:text-white' : 'text-slate-500')}>{labels[i]}</span>
+              <span className={cn('text-xs', i === days.length - 1 ? 'font-bold text-ink ' : 'text-ink-muted')}>{labels[i]}</span>
             </li>
           ))}
         </ol>
@@ -149,15 +149,15 @@ export function BadgeGrid({ badges, className }: { badges: SoloBadge[]; classNam
           <li
             key={b.id}
             className={cn(
-              'flex flex-col items-center gap-2 rounded-2xl p-4 text-center',
-              b.unlocked ? 'bg-amber-400/15 ring-1 ring-amber-400/50' : 'bg-slate-900/[0.04] dark:bg-white/5'
+              'flex flex-col items-center gap-2 rounded-card p-4 text-center',
+              b.unlocked ? 'bg-accent-soft ring-1 ring-accent/50' : 'bg-surface-muted '
             )}
           >
-            <span className={cn('grid h-11 w-11 place-items-center rounded-2xl', b.unlocked ? 'bg-amber-400 text-slate-900' : 'bg-slate-900/10 text-slate-500 dark:bg-white/10')}>
+            <span className={cn('grid h-11 w-11 place-items-center rounded-card', b.unlocked ? 'bg-accent text-accent-on' : 'bg-surface-muted text-ink-muted ')}>
               {b.unlocked ? <Icon className="h-5 w-5" aria-hidden /> : <Lock className="h-4 w-4" aria-hidden />}
             </span>
-            <p className="text-sm font-bold text-slate-900 dark:text-white">{b.title}</p>
-            <p className="text-[11px] leading-snug text-slate-600 dark:text-slate-300">{b.hint}</p>
+            <p className="text-sm font-bold text-ink ">{b.title}</p>
+            <p className="text-xs leading-snug text-ink-muted ">{b.hint}</p>
             {!b.unlocked && (
               <div
                 role="progressbar"
@@ -165,9 +165,9 @@ export function BadgeGrid({ badges, className }: { badges: SoloBadge[]; classNam
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={Math.round(b.progress * 100)}
-                className="h-1.5 w-full overflow-hidden rounded-full bg-slate-900/10 dark:bg-white/10"
+                className="h-1.5 w-full overflow-hidden rounded-full bg-surface-muted "
               >
-                <div className="h-full rounded-full bg-electric-500" style={{ width: `${Math.round(b.progress * 100)}%` }} />
+                <div className="h-full rounded-full bg-primary" style={{ width: `${Math.round(b.progress * 100)}%` }} />
               </div>
             )}
             <span className="sr-only">{b.unlocked ? 'Unlocked' : 'Locked'}</span>

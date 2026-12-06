@@ -38,15 +38,15 @@ export function CopyButton({
       size="sm"
       onClick={handleCopy}
       className={cn(
-        'text-slate-500 hover:text-slate-800 dark:hover:text-slate-100 flex items-center gap-1.5 px-2 py-1 h-auto text-xs',
+        'text-ink-muted hover:text-ink flex items-center gap-1.5 px-2 py-1 h-auto text-xs',
         className
       )}
       aria-label={label ? `Copy ${label}` : 'Copy to clipboard'}
     >
       {copied ? (
         <>
-          <Check className="w-3.5 h-3.5 text-emerald-500" />
-          <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+          <Check className="w-3.5 h-3.5 text-success" />
+          <span className="text-success font-medium">
             Copied!
           </span>
         </>

@@ -3,6 +3,7 @@ import http from 'node:http';
 import mongoose from 'mongoose';
 import { env } from './config/env.js';
 import { connectDB } from './config/db.js';
+import { initErrorReporting } from './utils/errorReporter.js';
 import { app } from './app.js';
 import { initSocket } from './socket/index.js';
 import { logger } from './utils/logger.js';
@@ -12,6 +13,7 @@ async function bootstrap() {
     logger.info('🚀 Starting GYAN-26 Backend Server...');
 
     // 1. Connect Database
+    await initErrorReporting(env.SENTRY_DSN, env.NODE_ENV);
     await connectDB();
 
     // 2. Create HTTP Server

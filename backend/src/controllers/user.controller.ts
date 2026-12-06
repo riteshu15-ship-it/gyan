@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import * as userService from '../services/user.service.js';
+import * as accountService from '../services/account.service.js';
 import { AppError } from '../utils/AppError.js';
 
 export const getProfile = asyncHandler(async (req: Request, res: Response) => {
@@ -11,6 +12,11 @@ export const getProfile = asyncHandler(async (req: Request, res: Response) => {
 export const updateProfile = asyncHandler(async (req: Request, res: Response) => {
   const updated = await userService.updateUserProfile(req.user!.userId, req.body);
   res.status(200).json({ success: true, data: updated });
+});
+
+export const deleteAccount = asyncHandler(async (req: Request, res: Response) => {
+  await accountService.deleteOwnAccount(req.user!.userId, req.body.password, req.ip);
+  res.status(200).json({ success: true, message: 'Your account and personal data have been deleted.' });
 });
 
 export const uploadAvatar = asyncHandler(async (req: Request, res: Response) => {

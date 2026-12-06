@@ -20,7 +20,12 @@ export function createApp(): Express {
   app.use(helmet());
 
   // 2. CORS configuration (supports Web, Capacitor Android/iOS, and local development)
-  const allowedOrigins = env.CORS_ORIGIN.split(',').map((o) => o.trim());
+  const allowedOrigins = env.CORS_ORIGIN.split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  // The deployed web app is always allowed, even if CORS_ORIGIN was not updated to include it
+  const frontendOrigin = new URL(env.FRONTEND_URL).origin;
+  if (!allowedOrigins.includes(frontendOrigin)) allowedOrigins.push(frontendOrigin);
   app.use(
     cors({
       origin: (origin, callback) => {

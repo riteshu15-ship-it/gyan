@@ -20,6 +20,24 @@ export const authLimiter = rateLimit({
 });
 
 /**
+ * Registration-code limiter: 30 requests per 15-minute window per IP.
+ * Looser than authLimiter because a school can share one IP; the per-email cooldown and
+ * hourly cap in otp.service.ts do the real abuse prevention.
+ */
+export const otpLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    error: {
+      code: 'RATE_LIMIT_EXCEEDED',
+      message: 'Too many requests from this IP, please try again later',
+    },
+  },
+});
+
+/**
  * General API limiter: 100 requests per 15-minute window.
  */
 export const generalLimiter = rateLimit({

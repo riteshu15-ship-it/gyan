@@ -190,12 +190,12 @@ export function TeamsPage() {
   return (
     <div className="space-y-6">
       {/* Header and Create Button */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-line ">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold font-display text-slate-900 dark:text-white">
+          <h1 className="text-2xl sm:text-3xl font-bold font-display text-ink ">
             Squad Management
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs sm:text-sm text-ink-muted mt-1">
             Build squads of 2, 4, or 6 players to compete in multi-player championships.
           </p>
         </div>
@@ -251,24 +251,24 @@ export function TeamsPage() {
                 return (
                   <Card
                     key={team._id}
-                    className="p-6 glass rounded-3xl shadow-sm flex flex-col justify-between"
+                    className="p-6 glass rounded-hero shadow-sm flex flex-col justify-between"
                   >
                     <div>
                       {/* Top squad bar */}
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <div className="flex items-center gap-2">
-                            <h3 className="text-xl font-bold font-display text-slate-900 dark:text-white">
+                            <h3 className="text-xl font-bold font-display text-ink ">
                               {team.name}
                             </h3>
                             {isLeader && (
-                              <span title="Squad Leader" className="inline-flex text-amber-500">
-                                <Crown className="w-4 h-4 fill-amber-500" />
+                              <span title="Squad Leader" className="inline-flex text-accent-text">
+                                <Crown className="w-4 h-4 fill-accent-text" />
                               </span>
                             )}
                           </div>
-                          <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                            Category: <span className="font-semibold text-brand-blue">{team.category}</span> • League size: {team.size} Players
+                          <p className="text-xs text-ink-muted mt-0.5">
+                            Category: <span className="font-semibold text-primary">{team.category}</span> • League size: {team.size} Players
                           </p>
                         </div>
 
@@ -282,20 +282,20 @@ export function TeamsPage() {
                       </div>
 
                       {team.description && (
-                        <p className="text-xs text-slate-600 dark:text-slate-300 mt-2 line-clamp-2">
+                        <p className="text-xs text-ink-muted mt-2 line-clamp-2">
                           {team.description}
                         </p>
                       )}
 
                       {/* Progress bar */}
                       <div className="mt-4 space-y-1">
-                        <div className="flex justify-between text-[11px] text-slate-500">
+                        <div className="flex justify-between text-xs text-ink-muted">
                           <span>Squad Capacity</span>
                           <span>{team.members.length} / {team.size}</span>
                         </div>
-                        <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                        <div className="w-full h-2 rounded-full bg-surface-muted overflow-hidden">
                           <div
-                            className="h-full bg-brand-blue rounded-full transition-all duration-300"
+                            className="h-full bg-primary rounded-full transition-all duration-300"
                             style={{
                               width: `${(team.members.length / team.size) * 100}%`,
                             }}
@@ -305,7 +305,7 @@ export function TeamsPage() {
 
                       {/* Member Slot Visualizer */}
                       <div className="mt-5 space-y-2">
-                        <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
+                        <h4 className="text-xs font-semibold uppercase tracking-wider text-ink-muted ">
                           Squad Lineup
                         </h4>
 
@@ -314,15 +314,15 @@ export function TeamsPage() {
                           {team.members.map((member) => (
                             <div
                               key={member.userId}
-                              className="p-2.5 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2"
+                              className="p-2.5 rounded-card bg-surface-muted border border-line flex items-center justify-between gap-2"
                             >
                               <div className="flex items-center gap-2 truncate">
                                 <Avatar name={member.name} src={member.photo} size="sm" />
                                 <div className="truncate text-left">
-                                  <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
+                                  <p className="text-xs font-semibold text-ink truncate">
                                     {member.name}
                                   </p>
-                                  <p className="text-[10px] text-slate-600 dark:text-slate-400 capitalize">
+                                  <p className="text-xs text-ink-muted capitalize">
                                     {member.role}
                                   </p>
                                 </div>
@@ -332,7 +332,7 @@ export function TeamsPage() {
                                 <button
                                   type="button"
                                   onClick={() => handleRemoveMember(team._id, member.userId)}
-                                  className="text-slate-600 dark:text-slate-400 hover:text-rose-500 p-1 transition-colors"
+                                  className="text-ink-muted hover:text-danger-text p-1 transition-colors"
                                   title="Remove member"
                                 >
                                   <X className="w-3.5 h-3.5" />
@@ -353,7 +353,7 @@ export function TeamsPage() {
                                   toast.info('Only the squad leader can invite players.');
                                 }
                               }}
-                              className="p-2.5 rounded-2xl border-2 border-dashed border-slate-200 dark:border-slate-800 hover:border-brand-blue/50 dark:hover:border-brand-blue/50 flex items-center justify-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 hover:text-brand-blue transition-colors group cursor-pointer"
+                              className="p-2.5 rounded-card border-2 border-dashed border-line hover:border-primary/30 flex items-center justify-center gap-1.5 text-xs text-ink-muted hover:text-primary transition-colors group cursor-pointer"
                             >
                               <UserPlus className="w-3.5 h-3.5 group-hover:scale-110 transition-transform" />
                               <span>{isLeader ? 'Invite' : 'Open Slot'}</span>
@@ -364,7 +364,7 @@ export function TeamsPage() {
                     </div>
 
                     {/* Squad card footer actions */}
-                    <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                    <div className="mt-6 pt-4 border-t border-line flex items-center justify-between">
                       {isLeader ? (
                         <>
                           <Button
@@ -387,14 +387,14 @@ export function TeamsPage() {
                         </>
                       ) : (
                         <>
-                          <span className="text-xs text-slate-600 dark:text-slate-400">
+                          <span className="text-xs text-ink-muted ">
                             Member since {new Date(team.members.find(m => m.userId === user?._id)?.joinedAt || '').toLocaleDateString('en-IN')}
                           </span>
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => handleLeaveTeam(team._id)}
-                            className="text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                            className="text-danger-text hover:bg-danger-soft "
                             leftIcon={<LogOut className="w-3.5 h-3.5" />}
                           >
                             Leave Squad
@@ -422,22 +422,22 @@ export function TeamsPage() {
               {invitations.map((inv) => (
                 <Card
                   key={inv._id}
-                  className="p-5 glass rounded-2xl flex items-center justify-between gap-4"
+                  className="p-5 glass rounded-card flex items-center justify-between gap-4"
                 >
                   <div className="flex items-center gap-3">
                     <Avatar name={inv.senderId?.name} src={inv.senderId?.photo} size="lg" />
                     <div>
-                      <h4 className="text-base font-bold text-slate-900 dark:text-white">
+                      <h4 className="text-base font-bold text-ink ">
                         {inv.teamId?.name}
                       </h4>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        Invited by <span className="font-semibold text-slate-700 dark:text-slate-300">{inv.senderId?.name}</span>
+                      <p className="text-xs text-ink-muted ">
+                        Invited by <span className="font-semibold text-ink-body ">{inv.senderId?.name}</span>
                       </p>
                       <div className="mt-1 flex items-center gap-2">
                         <Badge variant="info" size="sm">
                           {inv.teamId?.category}
                         </Badge>
-                        <span className="text-[11px] text-slate-600 dark:text-slate-400">
+                        <span className="text-xs text-ink-muted ">
                           {inv.teamId?.currentMemberCount} / {inv.teamId?.size} players
                         </span>
                       </div>
@@ -456,7 +456,7 @@ export function TeamsPage() {
                       size="sm"
                       variant="ghost"
                       onClick={() => handleRejectInvite(inv._id)}
-                      className="text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+                      className="text-danger-text hover:bg-danger-soft "
                     >
                       Decline
                     </Button>

@@ -10,11 +10,45 @@ export const EDUCATION_LEVELS = [
 ];
 
 /** Pulls the human-readable message out of our API error shape. */
+interface ApiErrorBody {
+  message?: string;
+  details?: Array<{ path?: string; field?: string; message?: string }>;
+}
+
+const FIELD_LABELS: Record<string, string> = {
+  phone: 'Phone',
+  guardianPhone: 'Guardian phone',
+  guardianEmail: 'Guardian email',
+  guardianName: 'Guardian name',
+  guardianConsent: 'Guardian consent',
+  dateOfBirth: 'Date of birth',
+  confirmPassword: 'Confirm password',
+  educationLevel: 'Education level',
+};
+
+const labelFor = (path?: string): string => {
+  const key = path?.split('.').pop() ?? '';
+  if (!key) return '';
+  return FIELD_LABELS[key] ?? key.charAt(0).toUpperCase() + key.slice(1).replace(/([A-Z])/g, ' $1').toLowerCase();
+};
+
+/**
+ * Human-readable message for a failed API call. When the server rejects specific fields
+ * ("Validation failed"), say which ones and why instead of the bare headline.
+ */
 export function apiError(err: unknown, fallback = 'Something went wrong. Please try again.'): string {
-  return (
-    (err as { response?: { data?: { error?: { message?: string } } } })?.response?.data?.error
-      ?.message || fallback
-  );
+  const body = (err as { response?: { data?: { error?: ApiErrorBody } } })?.response?.data?.error;
+  const details = (body?.details ?? []).filter((d) => d.message);
+  if (details.length > 0) {
+    return details
+      .slice(0, 3)
+      .map((d) => {
+        const label = labelFor(d.field ?? d.path);
+        return label ? `${label}: ${d.message}` : (d.message as string);
+      })
+      .join(' · ');
+  }
+  return body?.message || fallback;
 }
 
 export const percent = (ratio: number | null | undefined) =>

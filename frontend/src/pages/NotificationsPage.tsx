@@ -76,34 +76,34 @@ export function NotificationsPage() {
   const getTypeIcon = (type: string) => {
     switch (type) {
       case 'invite':
-        return <Mail className="w-4 h-4 text-brand-blue" />;
+        return <Mail className="w-4 h-4 text-primary" />;
       case 'request':
-        return <UserPlus className="w-4 h-4 text-amber-500" />;
+        return <UserPlus className="w-4 h-4 text-accent-text" />;
       case 'accept':
-        return <CheckCircle className="w-4 h-4 text-emerald-500" />;
+        return <CheckCircle className="w-4 h-4 text-success" />;
       case 'reject':
-        return <XCircle className="w-4 h-4 text-rose-500" />;
+        return <XCircle className="w-4 h-4 text-danger-text" />;
       case 'registration':
       case 'competition':
-        return <Trophy className="w-4 h-4 text-blue-500" />;
+        return <Trophy className="w-4 h-4 text-info" />;
       case 'certificate':
-        return <Award className="w-4 h-4 text-amber-400" />;
+        return <Award className="w-4 h-4 text-accent-text" />;
       default:
-        return <Sparkles className="w-4 h-4 text-slate-500" />;
+        return <Sparkles className="w-4 h-4 text-ink-muted" />;
     }
   };
 
   return (
     <div className="max-w-3xl mx-auto space-y-6 animate-in fade-in-50 duration-200">
-      <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex items-center justify-between pb-2 border-b border-line ">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold font-display text-slate-900 dark:text-white flex items-center gap-2">
+          <h1 className="text-2xl sm:text-3xl font-bold font-display text-ink flex items-center gap-2">
             <span>Notifications</span>
             {unreadCount > 0 && (
               <Badge variant="warning">{unreadCount} New</Badge>
             )}
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs sm:text-sm text-ink-muted mt-1">
             Real-time updates regarding squad invitations, match countdowns, and results.
           </p>
         </div>
@@ -131,25 +131,25 @@ export function NotificationsPage() {
           {notifications.map((n) => (
             <Card
               key={n._id}
-              className={`p-4 rounded-2xl border transition-colors flex items-start justify-between gap-4 ${
+              className={`p-4 rounded-card border transition-colors flex items-start justify-between gap-4 ${
                 !n.isRead
-                  ? 'bg-blue-50/40 dark:bg-blue-950/20 border-brand-blue/30'
-                  : 'glass border-slate-200 dark:border-slate-800'
+                  ? 'bg-info-soft border-primary/30'
+                  : 'glass border-line '
               }`}
             >
               <div className="flex items-start gap-3">
-                <div className="p-2 rounded-xl bg-white dark:bg-slate-800 shadow-xs mt-0.5">
+                <div className="p-2 rounded-card bg-surface shadow-xs mt-0.5">
                   {getTypeIcon(n.type)}
                 </div>
                 <div>
-                  <h4 className="text-sm font-bold text-slate-900 dark:text-white">
+                  <h4 className="text-sm font-bold text-ink ">
                     {n.title}
                   </h4>
-                  <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
+                  <p className="text-xs text-ink-muted mt-0.5 leading-relaxed">
                     {n.message}
                   </p>
                   <div className="mt-2 flex items-center gap-3">
-                    <span className="text-[10px] text-slate-600 dark:text-slate-400">
+                    <span className="text-xs text-ink-muted ">
                       {new Date(n.createdAt).toLocaleString('en-IN', {
                         timeZone: 'Asia/Kolkata',
                         dateStyle: 'medium',
@@ -159,7 +159,7 @@ export function NotificationsPage() {
                     {n.link && (
                       <Link
                         to={n.link}
-                        className="text-[11px] font-semibold text-brand-blue hover:underline"
+                        className="text-xs font-semibold text-primary hover:underline"
                       >
                         View Details →
                       </Link>
@@ -172,7 +172,7 @@ export function NotificationsPage() {
                 <button
                   type="button"
                   onClick={() => handleMarkAsRead(n._id)}
-                  className="text-xs text-slate-600 dark:text-slate-400 hover:text-brand-blue p-1"
+                  className="text-xs text-ink-muted hover:text-primary p-1"
                   title="Mark as read"
                 >
                   <Check className="w-4 h-4" />

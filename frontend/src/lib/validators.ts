@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isIndianMobile, PHONE_ERROR } from '@/lib/phone';
 
 /* ─────────────────────────────────────────────
  * Client-side Zod schemas
@@ -6,8 +7,6 @@ import { z } from 'zod';
  * ───────────────────────────────────────────── */
 
 // ── Helpers ───────────────────────────────────
-
-const phoneRegex = /^\+?[1-9]\d{7,14}$/;
 
 const passwordRules = z
   .string()
@@ -27,10 +26,10 @@ export const loginSchema = z.object({
       (val) => {
         // Accept a valid email OR a valid phone number
         const isEmail = z.string().email().safeParse(val).success;
-        const isPhone = phoneRegex.test(val.replace(/[\s\-()]/g, ''));
+        const isPhone = isIndianMobile(val);
         return isEmail || isPhone;
       },
-      { message: 'Enter a valid email or phone number' },
+      { message: 'Enter a valid email or Indian mobile number' },
     ),
   password: z.string().min(1, 'Password is required'),
 });
@@ -46,9 +45,7 @@ export const registerStep1Schema = z
     phone: z
       .string()
       .min(1, 'Phone number is required')
-      .refine((val) => phoneRegex.test(val.replace(/[\s\-()]/g, '')), {
-        message: 'Enter a valid phone number',
-      }),
+      .refine((val) => isIndianMobile(val), { message: PHONE_ERROR }),
     password: passwordRules,
     confirmPassword: z.string().min(1, 'Please confirm your password'),
   })
@@ -64,9 +61,10 @@ export type RegisterStep1Values = z.infer<typeof registerStep1Schema>;
 export const registerStep2Schema = z
   .object({
     dateOfBirth: z.string().min(1, 'Date of birth is required'),
-    city: z.string().min(1, 'City is required'),
-    state: z.string().min(1, 'State is required'),
-    country: z.string().min(1, 'Country is required'),
+    city: z.string().trim().min(1, 'City is required'),
+    // Required for India (chosen from the list); optional elsewhere because not every country has states
+    state: z.string().trim(),
+    country: z.string().trim().min(1, 'Country is required'),
     // Guardian fields (required if minor, optional otherwise)
     guardianName: z.string().optional(),
     guardianPhone: z.string().optional(),
@@ -74,6 +72,10 @@ export const registerStep2Schema = z
     guardianConsent: z.boolean().optional(),
   })
   .superRefine((data, ctx) => {
+    if (data.country === 'India' && data.state === '') {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['state'], message: 'Choose your state' });
+    }
+
     // Determine if user is a minor
     const dob = new Date(data.dateOfBirth);
     const today = new Date();
@@ -91,10 +93,10 @@ export const registerStep2Schema = z
           path: ['guardianName'],
         });
       }
-      if (!data.guardianPhone || !phoneRegex.test(data.guardianPhone.replace(/[\s\-()]/g, ''))) {
+      if (!data.guardianPhone || !isIndianMobile(data.guardianPhone)) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: 'Valid guardian phone is required',
+          message: PHONE_ERROR,
           path: ['guardianPhone'],
         });
       }
@@ -128,9 +130,18 @@ export type RegisterStep3Values = z.infer<typeof registerStep3Schema>;
 
 // ── Combined registration (for final submit) ──
 
+// ── Registration Step 4: Email verification code ──
+
+export const registerStep4Schema = z.object({
+  otp: z.string().regex(/^\d{6}$/, 'Enter the 6-digit code from your email'),
+});
+
+export type RegisterStep4Values = z.infer<typeof registerStep4Schema>;
+
 export const registerSchema = registerStep1Schema
   .and(registerStep2Schema)
-  .and(registerStep3Schema);
+  .and(registerStep3Schema)
+  .and(registerStep4Schema);
 
 export type RegisterFormValues = z.infer<typeof registerSchema>;
 

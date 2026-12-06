@@ -8,6 +8,7 @@ import { loginSchema, type LoginFormValues } from '@/lib/validators';
 import { useAuth } from '@/hooks/useAuth';
 import { Input } from '@/components/ui/Input';
 import { Button } from '@/components/ui/Button';
+import { cleanPhone } from '@/lib/phone';
 
 interface LoginFormProps {
   onForgotPasswordClick?: () => void;
@@ -34,7 +35,9 @@ export function LoginForm({ onForgotPasswordClick }: LoginFormProps) {
   const onSubmit = async (data: LoginFormValues) => {
     try {
       setGenericError(null);
-      await login(data.identifier, data.password);
+      // Phones may be typed with spaces or +91; send the cleaned number
+      const identifier = data.identifier.includes('@') ? data.identifier.trim() : cleanPhone(data.identifier);
+      await login(identifier, data.password);
       toast.success('Welcome back to GYAN-26!');
       // With no saved destination, AuthPage sends each role to its own home
       const from = (location.state as { from?: { pathname: string } })?.from?.pathname;
@@ -59,7 +62,7 @@ export function LoginForm({ onForgotPasswordClick }: LoginFormProps) {
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
       {genericError && (
-        <div className="flex items-center gap-2.5 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-600 dark:text-rose-400 text-sm">
+        <div className="flex items-center gap-2.5 p-3 rounded-card bg-danger-soft border border-danger/30 text-danger-text text-sm">
           <AlertCircle className="w-4 h-4 flex-shrink-0" />
           <span>{genericError}</span>
         </div>
@@ -86,7 +89,7 @@ export function LoginForm({ onForgotPasswordClick }: LoginFormProps) {
           <button
             type="button"
             onClick={onForgotPasswordClick}
-            className="text-xs font-medium text-brand-blue hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 transition-colors"
+            className="text-xs font-medium text-primary hover:text-info transition-colors"
           >
             Forgot password?
           </button>

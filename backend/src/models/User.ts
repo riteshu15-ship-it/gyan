@@ -82,6 +82,12 @@ const userSchema = new Schema<IUser>(
 
     // Status
     isActive: { type: Boolean, default: true },
+
+    // Login lockout, privacy and account deletion (all optional, safe defaults)
+    failedLoginAttempts: { type: Number, default: 0, select: false },
+    lockUntil: { type: Date, select: false },
+    hideFromLeaderboards: { type: Boolean, default: false },
+    deletedAt: { type: Date },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User' },
     lastLoginAt: { type: Date },
   },
@@ -133,6 +139,7 @@ userSchema.methods.toPublicJSON = function (this: IUser): PublicUser {
     guardianEmail: this.guardianEmail,
     guardianConsentAt: this.guardianConsentAt?.toISOString(),
     isActive: this.isActive,
+    hideFromLeaderboards: this.hideFromLeaderboards ?? false,
     lastLoginAt: this.lastLoginAt?.toISOString(),
     createdAt: this.createdAt.toISOString(),
     updatedAt: this.updatedAt.toISOString(),

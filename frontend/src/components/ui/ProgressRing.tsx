@@ -16,8 +16,8 @@ export function ProgressRing({
   size = 64,
   strokeWidth = 6,
   className,
-  circleColorClass = 'text-brand-blue',
-  trackColorClass = 'text-slate-200 dark:text-slate-700',
+  circleColorClass = 'text-primary',
+  trackColorClass = 'text-surface-muted',
   showText = true,
   textClassName,
 }: ProgressRingProps) {
@@ -64,7 +64,7 @@ export function ProgressRing({
       {showText && (
         <span
           className={cn(
-            'absolute text-xs font-semibold text-slate-800 dark:text-slate-100',
+            'absolute text-xs font-semibold text-ink',
             textClassName
           )}
         >

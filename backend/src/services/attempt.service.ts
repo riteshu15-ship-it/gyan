@@ -12,6 +12,7 @@ import { Assignment } from '../models/Assignment.js';
 import { CompetitionQuestion } from '../models/CompetitionQuestion.js';
 import { AppError } from '../utils/AppError.js';
 import { seededShuffle } from '../utils/shuffle.js';
+import { isTextQuestionType } from '../utils/answerMatch.js';
 import { canManageContent } from '../utils/roles.js';
 import { gradeAnswer, summariseAttempt } from './grading.service.js';
 import { getSharedAuthorIds } from './question.service.js';
@@ -341,7 +342,8 @@ export async function submitAnswer(
   actor: AuthPayload,
   attemptId: string,
   questionId: string,
-  selectedOptions: string[]
+  selectedOptions: string[],
+  typedAnswer?: string
 ) {
   let attempt = await loadOwnAttempt(actor, attemptId);
   attempt = await expireIfOverdue(attempt);
@@ -359,27 +361,35 @@ export async function submitAnswer(
   const question = await Question.findById(questionId).select('+correctAnswers +explanation');
   if (!question) throw AppError.notFound('Question not found');
 
-  const validIds = new Set(question.options.map((o) => o.id));
-  if (selectedOptions.some((id) => !validIds.has(id))) {
-    throw AppError.badRequest('Selected option does not belong to this question.');
+  const typed = isTextQuestionType(question.type);
+  if (typed) {
+    if (selectedOptions.length > 0) throw AppError.badRequest('This question is answered by typing.');
+  } else {
+    if (typedAnswer !== undefined && typedAnswer !== '') throw AppError.badRequest('This question is answered by choosing an option.');
+    const validIds = new Set(question.options.map((o) => o.id));
+    if (selectedOptions.some((id) => !validIds.has(id))) {
+      throw AppError.badRequest('Selected option does not belong to this question.');
+    }
+    if (question.type !== 'multiple_correct' && selectedOptions.length > 1) {
+      throw AppError.badRequest('Only one option can be selected for this question.');
+    }
   }
-  if (question.type !== 'multiple_correct' && selectedOptions.length > 1) {
-    throw AppError.badRequest('Only one option can be selected for this question.');
-  }
+  const typedText = typed ? (typedAnswer ?? '').trim() : '';
 
   const limit = timeLimitFor(attempt, question);
   const elapsed = (Date.now() - attempt.questionStartedAt.getTime()) / 1000;
   const timeTaken = Math.min(limit, Math.max(0.1, Number(elapsed.toFixed(2))));
 
-  const grade = gradeAnswer(question, selectedOptions, timeTaken, limit, attempt.config);
+  const grade = gradeAnswer(question, typed ? [typedText] : selectedOptions, timeTaken, limit, attempt.config);
   const answer: IAttemptAnswer = {
     questionId: question._id,
     selectedOptions: Array.from(new Set(selectedOptions)),
+    ...(typed && typedText ? { typedAnswer: typedText } : {}),
     isCorrect: grade.isCorrect,
     scoreAwarded: grade.scoreAwarded,
     speedBonusAwarded: grade.speedBonusAwarded,
     timeTakenSeconds: timeTaken,
-    unanswered: selectedOptions.length === 0,
+    unanswered: typed ? typedText === '' : selectedOptions.length === 0,
     answeredAt: new Date(),
   };
 
@@ -472,6 +482,7 @@ export async function getAttemptResult(actor: AuthPayload, attemptId: string) {
       correctAnswers: q?.correctAnswers ?? [],
       explanation: q?.explanation,
       selectedOptions: a?.selectedOptions ?? [],
+      typedAnswer: a?.typedAnswer,
       isCorrect: a?.isCorrect ?? false,
       unanswered: a ? a.unanswered : true,
       scoreAwarded: a?.scoreAwarded ?? 0,

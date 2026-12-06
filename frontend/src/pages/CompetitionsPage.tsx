@@ -77,12 +77,12 @@ export function CompetitionsPage() {
   return (
     <div className="space-y-6">
       {/* Page Title & Filter Bar */}
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-2 border-b border-line ">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold font-display text-slate-900 dark:text-white">
+          <h1 className="text-2xl sm:text-3xl font-bold font-display text-ink ">
             Quiz Championships
           </h1>
-          <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-1">
+          <p className="text-xs sm:text-sm text-ink-muted mt-1">
             Browse all-India competitions from Junior KG to PhD level.
           </p>
         </div>
@@ -151,7 +151,7 @@ export function CompetitionsPage() {
             return (
               <Card
                 key={comp._id}
-                className="p-6 glass rounded-3xl shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between"
+                className="p-6 glass rounded-hero shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between"
               >
                 <div>
                   {/* Top status bar */}
@@ -165,20 +165,20 @@ export function CompetitionsPage() {
                   </div>
 
                   {/* Title & Description */}
-                  <h3 className="text-lg font-bold font-display text-slate-900 dark:text-white line-clamp-1">
+                  <h3 className="text-lg font-bold font-display text-ink line-clamp-1">
                     {comp.name}
                   </h3>
-                  <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 line-clamp-2">
+                  <p className="text-xs text-ink-muted mt-1 line-clamp-2">
                     {comp.description}
                   </p>
 
                   {/* Metadata Chips */}
-                  <div className="mt-4 grid grid-cols-2 gap-2 text-xs text-slate-600 dark:text-slate-300">
-                    <div className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60">
+                  <div className="mt-4 grid grid-cols-2 gap-2 text-xs text-ink-muted ">
+                    <div className="flex items-center gap-2 p-2 rounded-card bg-surface-muted ">
                       {comp.participationMode === 'individual' ? (
-                        <User className="w-4 h-4 text-brand-blue" />
+                        <User className="w-4 h-4 text-primary" />
                       ) : (
-                        <Users className="w-4 h-4 text-brand-blue" />
+                        <Users className="w-4 h-4 text-primary" />
                       )}
                       <span>
                         {comp.participationMode === 'individual'
@@ -187,18 +187,18 @@ export function CompetitionsPage() {
                       </span>
                     </div>
 
-                    <div className="flex items-center gap-2 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60">
-                      <Clock className="w-4 h-4 text-emerald-500" />
+                    <div className="flex items-center gap-2 p-2 rounded-card bg-surface-muted ">
+                      <Clock className="w-4 h-4 text-success" />
                       <span>{comp.numberOfQuestions} Qs (~{totalDurationMinutes}m)</span>
                     </div>
                   </div>
 
                   {/* Start Date / IST schedule */}
-                  <div className="mt-3 flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                  <div className="mt-3 flex items-center gap-2 text-xs text-ink-muted ">
                     <Calendar className="w-3.5 h-3.5" />
                     <span>
                       Starts:{' '}
-                      <span className="font-medium text-slate-700 dark:text-slate-200">
+                      <span className="font-medium text-ink-body ">
                         {new Date(comp.startAt).toLocaleString('en-IN', {
                           timeZone: 'Asia/Kolkata',
                           month: 'short',
@@ -213,11 +213,11 @@ export function CompetitionsPage() {
                 </div>
 
                 {/* Card CTA Footer */}
-                <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <div className="mt-6 pt-4 border-t border-line flex items-center justify-between">
                   {isLive ? (
                     <Button
                       fullWidth
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                      className="bg-success hover:bg-success/90 text-surface font-semibold"
                       onClick={() => navigate(`/lobby?competitionId=${comp._id}`)}
                     >
                       Enter Live Match

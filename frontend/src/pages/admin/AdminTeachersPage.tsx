@@ -76,10 +76,10 @@ export function AdminTeachersPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 border-b border-slate-200 pb-3 dark:border-slate-800 sm:flex-row sm:items-center">
+      <div className="flex flex-col justify-between gap-4 border-b border-line pb-3 sm:flex-row sm:items-center">
         <div>
-          <h1 className="font-display text-2xl font-extrabold text-slate-900 dark:text-white sm:text-3xl">Teachers</h1>
-          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+          <h1 className="font-display text-2xl font-bold text-ink sm:text-3xl">Teachers</h1>
+          <p className="mt-1 text-sm text-ink-muted ">
             Teachers create their own questions and quizzes for students and see the results. Only a super admin can add them.
           </p>
         </div>
@@ -104,8 +104,8 @@ export function AdminTeachersPage() {
             {teachers.map((t) => (
               <TableRow key={t._id}>
                 <TableCell>
-                  <p className="font-semibold text-slate-900 dark:text-white">{t.name}</p>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-400">{t.email}</p>
+                  <p className="font-semibold text-ink ">{t.name}</p>
+                  <p className="text-xs text-ink-muted ">{t.email}</p>
                 </TableCell>
                 <TableCell className="text-xs">{t.institution || '—'}</TableCell>
                 <TableCell className="text-xs">{t.publishedQuizCount} live · {t.quizCount} total</TableCell>
@@ -125,7 +125,7 @@ export function AdminTeachersPage() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      className={t.isActive ? 'text-rose-600' : 'text-emerald-600'}
+                      className={t.isActive ? 'text-danger-text' : 'text-success'}
                       aria-label={t.isActive ? `Disable ${t.name}` : `Enable ${t.name}`}
                       onClick={() => toggleActive.mutate(t)}
                     >
@@ -150,7 +150,7 @@ export function AdminTeachersPage() {
       <Modal isOpen={open} onClose={close} title={created ? 'Teacher added' : 'Add a teacher'} description={created ? undefined : 'They will get an email with a link to set their own password.'}>
         {created ? (
           <div className="space-y-4 pt-2">
-            <p className="text-sm text-slate-700 dark:text-slate-200">
+            <p className="text-sm text-ink-body ">
               {created.emailSent ? (
                 <>An invite was sent to <strong>{created.teacher.email}</strong>. The link works for 48 hours.</>
               ) : (
@@ -158,7 +158,7 @@ export function AdminTeachersPage() {
               )}
             </p>
             {created.setupLink && (
-              <div className="space-y-2 rounded-2xl bg-amber-400/15 p-3 text-xs text-slate-800 dark:text-slate-100">
+              <div className="space-y-2 rounded-card bg-accent-soft p-3 text-xs text-ink ">
                 <p className="font-semibold">Development only: setup link</p>
                 <p className="break-all font-mono">{created.setupLink}</p>
                 <Button size="sm" variant="secondary" leftIcon={<Copy className="h-3.5 w-3.5" />} onClick={async () => ((await copyText(created.setupLink!)) ? toast.success('Link copied') : toast.error('Could not copy'))}>

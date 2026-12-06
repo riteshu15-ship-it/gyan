@@ -9,7 +9,7 @@ interface PasswordStrengthProps {
 export function PasswordStrength({ password, className }: PasswordStrengthProps) {
   const { score, label, colorClass } = useMemo(() => {
     if (!password) {
-      return { score: 0, label: '', colorClass: 'bg-slate-200 dark:bg-slate-700' };
+      return { score: 0, label: '', colorClass: 'bg-line' };
     }
 
     let points = 0;
@@ -24,27 +24,27 @@ export function PasswordStrength({ password, className }: PasswordStrengthProps)
       return {
         score: 1,
         label: 'Weak',
-        colorClass: 'bg-rose-500',
+        colorClass: 'bg-danger',
       };
     }
     if (points <= 4) {
       return {
         score: 2,
         label: 'Fair',
-        colorClass: 'bg-amber-400',
+        colorClass: 'bg-accent',
       };
     }
     if (points <= 5) {
       return {
         score: 3,
         label: 'Good',
-        colorClass: 'bg-blue-500',
+        colorClass: 'bg-info',
       };
     }
     return {
       score: 4,
       label: 'Strong',
-      colorClass: 'bg-emerald-500',
+      colorClass: 'bg-success',
     };
   }, [password]);
 
@@ -60,20 +60,20 @@ export function PasswordStrength({ password, className }: PasswordStrengthProps)
               'h-full flex-1 rounded-full transition-all duration-300',
               step <= score
                 ? colorClass
-                : 'bg-slate-200 dark:bg-slate-700'
+                : 'bg-line'
             )}
           />
         ))}
       </div>
       <div className="flex justify-between items-center text-xs">
-        <span className="text-slate-500 dark:text-slate-400">Password strength</span>
+        <span className="text-ink-muted">Password strength</span>
         <span
           className={cn(
             'font-medium',
-            score === 1 && 'text-rose-500',
-            score === 2 && 'text-amber-500',
-            score === 3 && 'text-blue-500',
-            score === 4 && 'text-emerald-500'
+            score === 1 && 'text-danger-text',
+            score === 2 && 'text-accent-text',
+            score === 3 && 'text-info',
+            score === 4 && 'text-success'
           )}
         >
           {label}

@@ -16,6 +16,8 @@ import quizRoutes from './quiz.routes.js';
 import soloRoutes from './solo.routes.js';
 import classRoutes from './class.routes.js';
 import assignmentRoutes from './assignment.routes.js';
+import configRoutes from './config.routes.js';
+import { requireFeature } from '../middleware/featureFlag.js';
 
 const router = Router();
 
@@ -34,8 +36,9 @@ router.get('/health', (_req: Request, res: Response) => {
 // Mount modular sub-routers
 router.use('/auth', authRoutes);
 router.use('/users', userRoutes);
-router.use('/teams', teamRoutes);
-router.use('/invitations', invitationRoutes);
+router.use('/config', configRoutes);
+router.use('/teams', requireFeature('teams'), teamRoutes);
+router.use('/invitations', requireFeature('teams'), invitationRoutes);
 router.use('/competitions', competitionRoutes);
 router.use('/categories', categoryRoutes);
 router.use('/notifications', notificationRoutes);
@@ -44,7 +47,7 @@ router.use('/admin', adminRoutes);
 router.use('/game', gameRoutes);
 router.use('/results', resultRoutes);
 router.use('/certificates', certificateRoutes);
-router.use('/donations', donationRoutes);
+router.use('/donations', requireFeature('donations'), donationRoutes);
 router.use('/quizzes', quizRoutes);
 router.use('/solo', soloRoutes);
 router.use('/classes', classRoutes);

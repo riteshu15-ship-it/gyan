@@ -99,7 +99,7 @@ export function registerGameHandlers(io: CustomServer, socket: CustomSocket) {
     try {
       const parsed = joinSchema.safeParse(rawPayload);
       if (!parsed.success) {
-        callback?.({ success: false, error: parsed.error.errors[0]?.message || 'Invalid payload' });
+        callback?.({ success: false, error: parsed.error.issues[0]?.message || 'Invalid payload' });
         return;
       }
 
@@ -266,7 +266,7 @@ export function registerGameHandlers(io: CustomServer, socket: CustomSocket) {
     try {
       const parsed = answerSchema.safeParse(rawPayload);
       if (!parsed.success) {
-        callback?.({ success: false, error: parsed.error.errors[0]?.message || 'Invalid answer payload' });
+        callback?.({ success: false, error: parsed.error.issues[0]?.message || 'Invalid answer payload' });
         return;
       }
 

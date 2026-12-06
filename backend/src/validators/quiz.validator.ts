@@ -72,7 +72,9 @@ export const startAttemptSchema = z.union([
 
 export const submitAnswerSchema = z.object({
   questionId: objectId,
-  selectedOptions: z.array(z.string().min(1).max(10)).max(10),
+  selectedOptions: z.array(z.string().min(1).max(10)).max(10).default([]),
+  /** The student's typed answer for text_answer / fill_blank questions */
+  typedAnswer: z.string().max(200).optional(),
 });
 
 export const createTeacherSchema = z.object({

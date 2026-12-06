@@ -13,9 +13,9 @@ export function ProtectedRoute({ allowedRoles, children }: ProtectedRouteProps) 
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-slate-50 dark:bg-slate-950">
-        <div className="w-12 h-12 border-4 border-brand-blue/20 border-t-brand-blue rounded-full animate-spin" />
-        <p className="mt-4 text-sm font-medium text-slate-600 dark:text-slate-400">
+      <div className="min-h-screen flex flex-col items-center justify-center bg-surface-muted ">
+        <div className="w-12 h-12 border-4 border-primary/30 border-t-brand-blue rounded-full animate-spin" />
+        <p className="mt-4 text-sm font-medium text-ink-muted ">
           Loading GYAN-26...
         </p>
       </div>

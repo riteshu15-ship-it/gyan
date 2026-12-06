@@ -31,3 +31,16 @@ export const uploadImage = multer({
     files: 1,
   },
 });
+
+/** Question import files: small CSV text files only (1 MB covers well over 500 questions). */
+const csvMimeTypes = ['text/csv', 'application/csv', 'application/vnd.ms-excel', 'text/plain', 'application/octet-stream'];
+
+export const uploadCsv = multer({
+  storage,
+  fileFilter: (_req: Request, file: Express.Multer.File, cb: FileFilterCallback): void => {
+    const looksLikeCsv = file.originalname.toLowerCase().endsWith('.csv') && csvMimeTypes.includes(file.mimetype);
+    if (looksLikeCsv) cb(null, true);
+    else cb(AppError.badRequest('Upload a .csv file. In Excel choose File > Save As > "CSV UTF-8".'));
+  },
+  limits: { fileSize: 1024 * 1024, files: 1 },
+});

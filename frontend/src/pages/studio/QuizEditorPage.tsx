@@ -53,11 +53,11 @@ const EMPTY: FormState = {
 
 function Toggle({ label, hint, checked, onChange }: { label: string; hint?: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 rounded-2xl bg-slate-900/[0.03] p-3 dark:bg-white/5">
+    <label className="flex cursor-pointer items-start gap-3 rounded-card bg-surface-muted p-3 ">
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="mt-1 h-4 w-4 rounded" />
       <span>
-        <span className="block text-sm font-semibold text-slate-900 dark:text-white">{label}</span>
-        {hint && <span className="block text-xs text-slate-600 dark:text-slate-300">{hint}</span>}
+        <span className="block text-sm font-semibold text-ink ">{label}</span>
+        {hint && <span className="block text-xs text-ink-muted ">{hint}</span>}
       </span>
     </label>
   );
@@ -247,17 +247,17 @@ export function QuizEditorPage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <Link to="/studio" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white">
+          <Link to="/studio" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink ">
             <ArrowLeft className="h-4 w-4" aria-hidden /> My quizzes
           </Link>
-          <h1 className="mt-1 flex items-center gap-2 font-display text-2xl font-extrabold text-slate-900 dark:text-white sm:text-3xl">
+          <h1 className="mt-1 flex items-center gap-2 font-display text-2xl font-bold text-ink sm:text-3xl">
             {isNew ? 'New quiz' : 'Edit quiz'}
             {!isNew && <Badge variant={status === 'published' ? 'success' : 'warning'} className="capitalize">{status}</Badge>}
           </h1>
         </div>
         <div className="flex flex-wrap gap-2">
           {!isNew && (
-            <Link to={`/studio/quizzes/${id}/results`} className="glass inline-flex h-11 items-center gap-1.5 rounded-2xl px-4 text-sm font-semibold text-slate-800 dark:text-slate-100">
+            <Link to={`/studio/quizzes/${id}/results`} className="glass inline-flex h-11 items-center gap-1.5 rounded-card px-4 text-sm font-semibold text-ink ">
               <BarChart3 className="h-4 w-4" aria-hidden /> Results
             </Link>
           )}
@@ -273,8 +273,8 @@ export function QuizEditorPage() {
       {!isNew && joinCode && (
         <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-600 dark:text-slate-300">Join code</p>
-            <p className="font-mono text-2xl font-extrabold tracking-[0.3em] text-slate-900 dark:text-white">{joinCode}</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted ">Join code</p>
+            <p className="font-mono text-2xl font-bold tracking-[0.3em] text-ink ">{joinCode}</p>
           </div>
           <Button
             variant="secondary"
@@ -290,17 +290,17 @@ export function QuizEditorPage() {
         {/* ── Settings ─────────────────────────────── */}
         <div className="space-y-4 lg:col-span-2">
           <Card className="space-y-4 p-5">
-            <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">Basics</h2>
+            <h2 className="font-display text-lg font-bold text-ink ">Basics</h2>
             <Input label="Title" value={form.title} maxLength={120} onChange={(e) => set('title', e.target.value)} placeholder="e.g. Algebra — Chapter 3 test" />
             <div className="space-y-1.5">
-              <label htmlFor="quiz-desc" className="block text-sm font-medium text-slate-700 dark:text-slate-200">Description (optional)</label>
+              <label htmlFor="quiz-desc" className="block text-sm font-medium text-ink-body ">Description (optional)</label>
               <textarea
                 id="quiz-desc"
                 value={form.description}
                 maxLength={1000}
                 onChange={(e) => set('description', e.target.value)}
                 rows={3}
-                className="glass w-full rounded-2xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-electric-500"
+                className="glass w-full rounded-card px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
@@ -324,7 +324,7 @@ export function QuizEditorPage() {
           </Card>
 
           <Card className="space-y-4 p-5">
-            <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">Rules</h2>
+            <h2 className="font-display text-lg font-bold text-ink ">Rules</h2>
             <Select label="Show correct answers" value={form.showAnswers} onChange={(e) => set('showAnswers', e.target.value as ShowAnswersMode)}>
               <option value="after_each">After every question (learning)</option>
               <option value="after_finish">When the quiz ends</option>
@@ -356,25 +356,25 @@ export function QuizEditorPage() {
         <div className="space-y-4 lg:col-span-3">
           <Card className="space-y-3 p-5">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">
-                Quiz questions <span className="text-slate-500">({selected.length})</span>
+              <h2 className="font-display text-lg font-bold text-ink ">
+                Quiz questions <span className="text-ink-muted">({selected.length})</span>
               </h2>
-              <span className="text-xs text-slate-600 dark:text-slate-300">{totalPoints} points total</span>
+              <span className="text-xs text-ink-muted ">{totalPoints} points total</span>
             </div>
             {selected.length === 0 ? (
-              <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-center text-sm text-slate-600 dark:border-slate-700 dark:text-slate-300">
+              <p className="rounded-card border border-dashed border-line-strong p-6 text-center text-sm text-ink-muted ">
                 No questions yet. Add some from the bank below.
               </p>
             ) : (
               <ol className="space-y-2">
                 {selected.map((q, i) => (
-                  <li key={q._id} className="flex items-center gap-2 rounded-2xl bg-slate-900/[0.04] p-3 dark:bg-white/5">
-                    <span className="w-6 shrink-0 text-center text-sm font-bold text-slate-500">{i + 1}</span>
-                    <p className="min-w-0 flex-1 truncate text-sm font-medium text-slate-900 dark:text-white" title={q.text}>{q.text}</p>
+                  <li key={q._id} className="flex items-center gap-2 rounded-card bg-surface-muted p-3 ">
+                    <span className="w-6 shrink-0 text-center text-sm font-bold text-ink-muted">{i + 1}</span>
+                    <p className="min-w-0 flex-1 truncate text-sm font-medium text-ink " title={q.text}>{q.text}</p>
                     <div className="flex shrink-0 items-center">
-                      <button type="button" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)} className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-900/10 disabled:opacity-30 dark:text-slate-300"><ArrowUp className="h-4 w-4" /></button>
-                      <button type="button" aria-label="Move down" disabled={i === selected.length - 1} onClick={() => move(i, 1)} className="rounded-lg p-1.5 text-slate-600 hover:bg-slate-900/10 disabled:opacity-30 dark:text-slate-300"><ArrowDown className="h-4 w-4" /></button>
-                      <button type="button" aria-label="Remove question" onClick={() => setSelected((l) => l.filter((x) => x._id !== q._id))} className="rounded-lg p-1.5 text-rose-600 hover:bg-rose-500/10"><X className="h-4 w-4" /></button>
+                      <button type="button" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)} className="rounded-input p-1.5 text-ink-muted hover:bg-surface-muted disabled:opacity-30 "><ArrowUp className="h-4 w-4" /></button>
+                      <button type="button" aria-label="Move down" disabled={i === selected.length - 1} onClick={() => move(i, 1)} className="rounded-input p-1.5 text-ink-muted hover:bg-surface-muted disabled:opacity-30 "><ArrowDown className="h-4 w-4" /></button>
+                      <button type="button" aria-label="Remove question" onClick={() => setSelected((l) => l.filter((x) => x._id !== q._id))} className="rounded-input p-1.5 text-danger-text hover:bg-danger-soft"><X className="h-4 w-4" /></button>
                     </div>
                   </li>
                 ))}
@@ -384,10 +384,10 @@ export function QuizEditorPage() {
 
           <Card className="space-y-4 p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">Add from the question bank</h2>
+              <h2 className="font-display text-lg font-bold text-ink ">Add from the question bank</h2>
               <div className="flex gap-2">
                 <Button size="sm" variant="ghost" leftIcon={<RefreshCw className="h-3.5 w-3.5" />} onClick={() => refetchBank()}>Refresh</Button>
-                <a href="/studio/questions" target="_blank" rel="noreferrer" className="glass inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-slate-800 dark:text-slate-100">
+                <a href="/studio/questions" target="_blank" rel="noreferrer" className="glass inline-flex h-9 items-center gap-1.5 rounded-card px-3 text-sm font-semibold text-ink ">
                   <Plus className="h-3.5 w-3.5" aria-hidden /> Write a new question
                 </a>
               </div>
@@ -395,13 +395,13 @@ export function QuizEditorPage() {
 
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <div className="relative flex-1">
-                <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden />
+                <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" aria-hidden />
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search questions…"
                   aria-label="Search questions"
-                  className="glass h-10 w-full rounded-xl pl-10 pr-3 text-sm outline-none focus:ring-2 focus:ring-electric-500"
+                  className="glass h-10 w-full rounded-card pl-10 pr-3 text-sm outline-none focus:ring-2 focus:ring-primary"
                 />
               </div>
               <div className="sm:w-44">
@@ -410,7 +410,7 @@ export function QuizEditorPage() {
                   {EDUCATION_LEVELS.map((l) => <option key={l} value={l}>{l}</option>)}
                 </Select>
               </div>
-              <label className="flex items-center gap-2 text-xs font-medium text-slate-700 dark:text-slate-200">
+              <label className="flex items-center gap-2 text-xs font-medium text-ink-body ">
                 <input type="checkbox" checked={onlyMine} onChange={(e) => setOnlyMine(e.target.checked)} className="h-4 w-4 rounded" />
                 Only mine
               </label>
@@ -423,9 +423,9 @@ export function QuizEditorPage() {
                 {bank.map((q) => {
                   const added = selectedIds.has(q._id);
                   return (
-                    <li key={q._id} className="flex items-center gap-3 rounded-2xl border border-slate-200 p-3 dark:border-slate-800">
+                    <li key={q._id} className="flex items-center gap-3 rounded-card border border-line p-3 ">
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-slate-900 dark:text-white" title={q.text}>{q.text}</p>
+                        <p className="truncate text-sm font-medium text-ink " title={q.text}>{q.text}</p>
                         <div className="mt-1 flex flex-wrap gap-1.5">
                           <Badge variant="info" size="sm">{q.educationLevel}</Badge>
                           <Badge size="sm" className="capitalize">{q.difficulty}</Badge>
@@ -445,7 +445,7 @@ export function QuizEditorPage() {
                 })}
               </ul>
             ) : (
-              <p className="py-6 text-center text-sm text-slate-600 dark:text-slate-300">No questions match. Try a different search, or write a new question.</p>
+              <p className="py-6 text-center text-sm text-ink-muted ">No questions match. Try a different search, or write a new question.</p>
             )}
           </Card>
         </div>

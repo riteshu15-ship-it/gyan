@@ -38,18 +38,18 @@ export function VerifyEmailPage() {
 
   return (
     <div className="app-bg flex items-center justify-center p-4">
-      <Card className="w-full max-w-md p-8 text-center rounded-3xl space-y-4">
+      <Card className="w-full max-w-md p-8 text-center rounded-hero space-y-4">
         {status === 'loading' && (
           <>
-            <Loader2 className="mx-auto h-12 w-12 animate-spin text-brand-blue" aria-hidden />
+            <Loader2 className="mx-auto h-12 w-12 animate-spin text-primary" aria-hidden />
             <h1 className="text-xl font-bold font-display">Verifying your email…</h1>
           </>
         )}
         {status === 'success' && (
           <>
-            <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-500" aria-hidden />
+            <CheckCircle2 className="mx-auto h-12 w-12 text-success" aria-hidden />
             <h1 className="text-xl font-bold font-display">Email verified</h1>
-            <p className="text-sm text-slate-500">
+            <p className="text-sm text-ink-muted">
               Your email address is confirmed. You can now register for competitions.
             </p>
             <Link to={isAuthenticated ? '/dashboard' : '/auth'}>
@@ -61,9 +61,9 @@ export function VerifyEmailPage() {
         )}
         {status === 'error' && (
           <>
-            <XCircle className="mx-auto h-12 w-12 text-rose-500" aria-hidden />
+            <XCircle className="mx-auto h-12 w-12 text-danger-text" aria-hidden />
             <h1 className="text-xl font-bold font-display">Verification failed</h1>
-            <p className="text-sm text-slate-500" role="alert">
+            <p className="text-sm text-ink-muted" role="alert">
               {message}
             </p>
             <Link to="/auth">

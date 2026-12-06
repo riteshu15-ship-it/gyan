@@ -20,14 +20,14 @@ export function CircularTimer({
   const strokeDashoffset = circumference - progressRatio * circumference;
 
   // Color coding
-  let colorClass = 'text-brand-blue stroke-brand-blue';
+  let colorClass = 'text-primary stroke-primary';
   let pulseClass = '';
 
   if (validRemaining <= 5) {
-    colorClass = 'text-rose-500 stroke-rose-500';
+    colorClass = 'text-danger-text stroke-danger-text';
     pulseClass = 'animate-pulse';
   } else if (validRemaining <= 10) {
-    colorClass = 'text-amber-500 stroke-amber-500';
+    colorClass = 'text-accent-text stroke-accent-text';
   }
 
   return (
@@ -41,7 +41,7 @@ export function CircularTimer({
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          className="stroke-slate-200 dark:stroke-slate-800"
+          className="stroke-ink-muted "
           strokeWidth={strokeWidth}
           fill="transparent"
         />
@@ -59,10 +59,10 @@ export function CircularTimer({
         />
       </svg>
       <div className="absolute flex flex-col items-center justify-center text-center">
-        <span className={`font-mono font-black text-lg ${colorClass}`}>
+        <span className={`font-mono font-bold text-lg ${colorClass}`}>
           {validRemaining}
         </span>
-        <span className="text-[9px] uppercase tracking-wider text-slate-600 dark:text-slate-400 font-semibold -mt-1">
+        <span className="text-xs uppercase tracking-wider text-ink-muted font-semibold -mt-1">
           sec
         </span>
       </div>

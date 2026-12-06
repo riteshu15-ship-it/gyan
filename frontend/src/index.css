@@ -3,69 +3,147 @@
 @tailwind utilities;
 
 /* ════════════════════════════════════════════════════════════
- * GYAN-26 design system — "Academy" theme
+ * GYAN-26 design tokens (single source of truth)
  *
- *  • Calm navy + confident blue, neutral slate surfaces
- *  • White cards with a hairline border and a soft shadow
- *  • Restrained motion, strong focus states, AA contrast
+ * Components use the semantic names mapped in tailwind.config.ts
+ * (bg-page, bg-surface, text-ink, bg-primary, ...). Colour values live
+ * ONLY in this block. Values are RGB triplets so Tailwind alpha works.
  *
- * Existing class names (.glass, .glass-nav, .app-bg, .gradient-electric,
- * .btn-3d) are kept so every page picks the theme up automatically.
+ * Contrast notes (checked against WCAG AA):
+ *  - Accent #D97706 is only 3.19:1 on white, so it is for fills, icons and
+ *    borders. Accent TEXT uses --c-accent-text (#B45309, 5.02:1).
+ *  - Danger #DC2626 is 3.95:1 on its soft background, so danger TEXT uses
+ *    --c-danger-text (#B91C1C, 5.30:1 on the soft background).
+ *  - White on the dark-mode primary (#818CF8) is 2.98:1, so buttons use
+ *    --c-primary-on (dark ink) in dark mode (6.35:1).
+ *  - Cards keep the specified thin border (decorative). Form controls use
+ *    --c-line-strong so their edge meets 3:1.
  * ════════════════════════════════════════════════════════════ */
 
 @layer base {
   :root {
-    /* ── Color tokens (RGB triplets for Tailwind alpha) ── */
+    /* Surfaces */
+    --c-page: 248 250 252; /* #F8FAFC */
+    --c-surface: 255 255 255; /* #FFFFFF */
+    --c-surface-muted: 241 245 249; /* #F1F5F9 */
+    --c-line: 226 232 240; /* #E2E8F0 */
+    --c-line-strong: 123 139 163; /* #7B8BA3 (3.46:1 on white) */
+
+    /* Text */
+    --c-ink: 15 23 42; /* #0F172A strong */
+    --c-ink-body: 51 65 85; /* #334155 */
+    --c-ink-muted: 71 85 105; /* #475569 */
+
+    /* Primary */
+    --c-primary: 79 70 229; /* #4F46E5 */
+    --c-primary-hover: 67 56 202; /* #4338CA */
+    --c-primary-pressed: 55 48 163; /* #3730A3 */
+    --c-primary-soft: 238 242 255; /* #EEF2FF */
+    --c-primary-on: 255 255 255;
+
+    /* Accent: ranks, certificates, highlights */
+    --c-accent: 217 119 6; /* #D97706 */
+    --c-accent-soft: 254 243 199; /* #FEF3C7 */
+    --c-accent-text: 180 83 9; /* #B45309 */
+    --c-accent-on: 15 23 42; /* text on accent fills */
+
+    /* Status */
+    --c-success: 4 120 87; /* #047857 */
+    --c-success-soft: 209 250 229; /* #D1FAE5 */
+    --c-warning: 180 83 9; /* #B45309 */
+    --c-warning-soft: 254 243 199; /* #FEF3C7 */
+    --c-danger: 220 38 38; /* #DC2626 fill */
+    --c-danger-text: 185 28 28; /* #B91C1C */
+    --c-danger-soft: 254 226 226; /* #FEE2E2 */
+    --c-danger-on: 255 255 255;
+    --c-info: 3 105 161; /* #0369A1 */
+    --c-info-soft: 224 242 254; /* #E0F2FE */
+
+    /* Hero / CTA panel (solid, white text, 7.9:1) */
+    --c-hero: 67 56 202; /* #4338CA */
+    --c-hero-on: 255 255 255; /* text and overlays on the hero panel */
+    --c-scrim: 15 23 42; /* modal backdrop */
+
+    /* Legacy palette hooks (kept so unmigrated pages still render) */
     --color-navy-900: 11 27 63;
     --color-navy-700: 20 48 107;
-    --color-brand-blue: 29 95 232;
+    --color-brand-blue: 79 70 229;
     --color-blue-500: 59 130 246;
     --color-sky-100: 224 237 255;
     --color-emerald-500: 16 185 129;
     --color-amber-400: 251 191 36;
     --color-rose-500: 244 63 94;
-    --color-slate-50: 245 247 251;
+    --color-slate-50: 248 250 252;
     --color-slate-200: 226 232 240;
     --color-slate-700: 51 65 85;
-    --color-brand-gold: 180 105 14;
+    --color-brand-gold: 180 83 9;
 
-    /* ── Radius tokens ── */
-    --radius-input: 12px;
-    --radius-card: 16px;
-    --radius-hero: 24px;
+    /* Radius: 8 inputs/small controls, 12 cards, 16 dialogs/hero */
+    --radius-input: 8px;
+    --radius-card: 12px;
+    --radius-hero: 16px;
 
-    /* ── Shadow tokens ── */
-    --shadow-card: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 3px rgba(16, 24, 40, 0.07);
-    --shadow-soft: 0 1px 2px rgba(16, 24, 40, 0.05), 0 6px 16px rgba(16, 24, 40, 0.07);
-    --shadow-lifted: 0 2px 4px rgba(16, 24, 40, 0.06), 0 12px 28px rgba(16, 24, 40, 0.12);
+    /* Two shadow levels only */
+    --shadow-card: 0 1px 2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.06);
+    --shadow-popover: 0 4px 6px rgba(15, 23, 42, 0.05), 0 10px 24px rgba(15, 23, 42, 0.12);
 
-    /* ── Layout tokens ── */
     --max-content: 1200px;
 
     color-scheme: light;
   }
 
   .dark {
-    --color-sky-100: 20 48 107;
-    --color-brand-blue: 91 157 255;
+    --c-page: 11 16 32; /* #0B1020 */
+    --c-surface: 17 24 39; /* #111827 */
+    --c-surface-muted: 26 34 54; /* #1A2236 */
+    --c-line: 38 49 72; /* #263148 */
+    --c-line-strong: 107 122 147; /* #6B7A93 (4.08:1 on surface) */
 
-    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.3);
-    --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 20px rgba(0, 0, 0, 0.3);
-    --shadow-lifted: 0 2px 4px rgba(0, 0, 0, 0.35), 0 16px 36px rgba(0, 0, 0, 0.5);
+    --c-ink: 248 250 252; /* #F8FAFC */
+    --c-ink-body: 226 232 240; /* #E2E8F0 */
+    --c-ink-muted: 148 163 184; /* #94A3B8 */
+
+    --c-primary: 129 140 248; /* #818CF8 */
+    --c-primary-hover: 165 180 252; /* #A5B4FC */
+    --c-primary-pressed: 199 210 254; /* #C7D2FE */
+    --c-primary-soft: 30 27 75; /* #1E1B4B */
+    --c-primary-on: 11 16 32; /* dark ink on light primary */
+
+    --c-accent: 251 191 36; /* #FBBF24 */
+    --c-accent-soft: 51 39 10; /* #33270A */
+    --c-accent-text: 251 191 36;
+    --c-accent-on: 11 16 32;
+
+    --c-success: 52 211 153; /* #34D399 */
+    --c-success-soft: 13 47 38; /* #0D2F26 */
+    --c-warning: 251 191 36; /* #FBBF24 */
+    --c-warning-soft: 51 39 10; /* #33270A */
+    --c-danger: 248 113 113; /* #F87171 */
+    --c-danger-text: 248 113 113;
+    --c-danger-soft: 58 21 25; /* #3A1519 */
+    --c-danger-on: 11 16 32;
+    --c-info: 56 189 248; /* #38BDF8 */
+    --c-info-soft: 12 45 66; /* #0C2D42 */
+
+    --c-hero: 49 46 129; /* #312E81 */
+    --c-hero-on: 255 255 255;
+    --c-scrim: 0 0 0;
+
+    --color-brand-blue: 129 140 248;
+    --color-sky-100: 20 48 107;
+
+    /* Dark mode leans on borders, not shadows */
+    --shadow-card: none;
+    --shadow-popover: 0 8px 24px rgba(0, 0, 0, 0.5);
 
     color-scheme: dark;
   }
 
-  /* ── Base resets ── */
+  /* ── Base ── */
   *,
   *::before,
   *::after {
-    @apply border-slate-200;
-  }
-  .dark *,
-  .dark *::before,
-  .dark *::after {
-    border-color: rgb(255 255 255 / 0.1);
+    border-color: rgb(var(--c-line));
   }
 
   html,
@@ -76,56 +154,56 @@
   }
 
   body {
-    @apply min-h-screen bg-slate-50 text-slate-700 font-sans antialiased;
-    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+    @apply min-h-screen bg-page font-sans text-base text-ink-body antialiased;
+    line-height: 1.5;
     padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
   }
-  .dark body {
-    background-color: #0a1020;
-    color: rgb(226 232 240);
+
+  /* Headings: one weight scale, 1.25 line height */
+  h1, h2, h3, h4, .font-display {
+    line-height: 1.25;
+    letter-spacing: -0.01em;
   }
 
-  /* Headings: tighter tracking reads more "editorial" and professional */
-  h1, h2, h3, .font-display {
-    letter-spacing: -0.015em;
-  }
-
-  /* Hindi / Marathi text uses the Devanagari face and a roomier line height */
+  /* Hindi / Marathi use the bundled Devanagari face and a roomier line height */
   [lang='hi'], [lang='mr'] {
-    font-family: 'Noto Sans Devanagari', 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-family: 'Noto Sans Devanagari', 'Inter Variable', system-ui, sans-serif;
     line-height: 1.6;
+  }
+  [lang='hi'] :is(h1, h2, h3, h4), [lang='mr'] :is(h1, h2, h3, h4) {
+    line-height: 1.4;
+    letter-spacing: 0;
   }
 
   ::selection {
-    background: rgb(47 123 255 / 0.25);
+    background: rgb(var(--c-primary) / 0.25);
   }
 
   /* Visible keyboard focus everywhere, never on mouse click */
   :focus-visible {
-    outline: 2px solid rgb(47 123 255 / 0.75);
+    outline: 2px solid rgb(var(--c-primary));
     outline-offset: 2px;
   }
 
-  /* Slim, unobtrusive scrollbars */
+  /* Slim scrollbars */
   * {
     scrollbar-width: thin;
-    scrollbar-color: rgb(148 163 184 / 0.5) transparent;
+    scrollbar-color: rgb(var(--c-line-strong) / 0.6) transparent;
   }
   *::-webkit-scrollbar { width: 10px; height: 10px; }
   *::-webkit-scrollbar-track { background: transparent; }
   *::-webkit-scrollbar-thumb {
-    background: rgb(148 163 184 / 0.45);
+    background: rgb(var(--c-line-strong) / 0.5);
     border-radius: 999px;
     border: 3px solid transparent;
     background-clip: content-box;
   }
-  *::-webkit-scrollbar-thumb:hover { background: rgb(100 116 139 / 0.7); background-clip: content-box; }
 
   .focus-ring {
-    @apply outline-none ring-2 ring-brand-blue/40 ring-offset-2 ring-offset-slate-50 dark:ring-offset-navy-900;
+    @apply outline-none ring-2 ring-primary ring-offset-2 ring-offset-page;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -141,74 +219,52 @@
 }
 
 @layer components {
-  /* ═════════ Surfaces ═════════ */
+  /* ═════════ Surfaces (class names kept so every page picks the theme up) ═════════ */
 
-  /* Page background: quiet, with one soft wash at the top */
   .app-bg {
-    @apply relative isolate min-h-screen text-slate-800 dark:text-slate-100;
-    background-color: #f4f7fb;
-    background-image: linear-gradient(180deg, #e8effb 0, rgba(244, 247, 251, 0) 360px);
-    background-repeat: no-repeat;
-  }
-  .dark .app-bg {
-    background-color: #0a1020;
-    background-image: linear-gradient(180deg, #0e1b3d 0, rgba(10, 16, 32, 0) 420px);
+    @apply relative isolate min-h-screen bg-page text-ink-body;
   }
 
-  /* Card surface (name kept for compatibility): solid, hairline border, soft shadow */
+  /* Card: solid white, thin border, soft shadow. No blur. */
   .glass {
-    @apply bg-white border border-slate-200/90 dark:border-white/10;
+    @apply rounded-card border border-line bg-surface;
     box-shadow: var(--shadow-card);
   }
-  .dark .glass {
-    background-color: rgb(17 27 54 / 0.78);
-    backdrop-filter: blur(8px);
-  }
 
-  /* Elevated panel: top bar, dialogs, menus */
+  /* Popover / menu / top bar: solid, no blur */
   .glass-nav {
-    @apply bg-white/90 backdrop-blur-xl border border-slate-200/90 dark:border-white/10;
-    box-shadow: var(--shadow-lifted);
-  }
-  .dark .glass-nav {
-    background-color: rgb(12 20 42 / 0.92);
+    @apply border border-line bg-surface;
+    box-shadow: var(--shadow-popover);
   }
 
-  /* Hero / CTA panel */
+  /* Hero / CTA panel: flat solid colour, no gradient */
   .gradient-electric {
-    background-color: #0b1b3f;
-    background-image:
-      radial-gradient(40rem 20rem at 100% 0%, rgba(91, 157, 255, 0.35), transparent 60%),
-      linear-gradient(135deg, #0b1b3f 0%, #14306b 60%, #1d5fe8 140%);
+    background-color: rgb(var(--c-hero));
+    color: #fff;
   }
 
-  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .glass-nav { @apply bg-white dark:bg-navy-900; }
-  }
-
-  /* Kept for compatibility: now a flat, crisp "pressed" feel */
+  /* Legacy 3D button hook: now flat */
   .btn-3d {
-    box-shadow: 0 1px 2px rgba(16, 24, 40, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    box-shadow: none;
   }
 
   /* ═════════ Typography helpers ═════════ */
   .eyebrow {
-    @apply text-[11px] font-bold uppercase tracking-[0.14em] text-electric-600 dark:text-sky-300;
+    @apply text-xs font-semibold uppercase tracking-wider text-primary;
   }
   .page-title {
-    @apply font-display text-2xl font-extrabold text-slate-900 dark:text-white sm:text-3xl;
+    @apply text-2xl font-bold text-ink sm:text-3xl;
   }
   .page-subtitle {
-    @apply mt-1 max-w-2xl text-sm text-slate-600 dark:text-slate-400;
+    @apply mt-1 max-w-2xl text-sm text-ink-muted;
   }
 
-  /* ═════════ Native form controls (use when <Input/> is not suitable) ═════════ */
+  /* ═════════ Native form controls ═════════ */
   .field {
-    @apply w-full rounded-xl border border-slate-300 bg-white px-3.5 text-sm text-slate-900
-      placeholder:text-slate-500 outline-none transition
-      focus:border-electric-500 focus:ring-4 focus:ring-electric-500/20
-      disabled:cursor-not-allowed disabled:opacity-60
-      dark:border-white/15 dark:bg-white/5 dark:text-slate-100 dark:placeholder:text-slate-400;
+    @apply w-full rounded-input border border-line-strong bg-surface px-3.5 text-sm text-ink
+      placeholder:text-ink-muted outline-none transition
+      focus:border-primary focus:ring-2 focus:ring-primary/30
+      disabled:cursor-not-allowed disabled:opacity-60;
   }
 }
 

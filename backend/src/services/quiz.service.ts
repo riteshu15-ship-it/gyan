@@ -2,6 +2,8 @@ import { Quiz, type IQuiz, type QuizStatus } from '../models/Quiz.js';
 import { QuizAttempt } from '../models/QuizAttempt.js';
 import { Question } from '../models/Question.js';
 import { User } from '../models/User.js';
+import { classifyQuestion } from '../utils/questionQuality.js';
+import { publicName } from '../utils/privacy.js';
 import { AppError } from '../utils/AppError.js';
 import { canManageContent, isModerator } from '../utils/roles.js';
 import { generateJoinCode } from '../utils/joinCode.js';
@@ -392,7 +394,7 @@ export async function getQuizLeaderboard(quizId: string, limit = 20) {
   const top = Array.from(best.values()).slice(0, limit);
 
   const users = await User.find({ _id: { $in: top.map((t) => t.userId) } })
-    .select('name photo educationLevel institution')
+    .select('name photo educationLevel institution hideFromLeaderboards')
     .lean();
   const nameOf = new Map(users.map((u) => [u._id.toString(), u]));
 
@@ -401,9 +403,9 @@ export async function getQuizLeaderboard(quizId: string, limit = 20) {
     return {
       rank: i + 1,
       userId: r.userId.toString(),
-      name: u?.name ?? 'Player',
-      photo: u?.photo,
-      institution: u?.institution,
+      name: publicName(u?.name, u?.hideFromLeaderboards === true),
+      photo: u?.hideFromLeaderboards === true ? undefined : u?.photo,
+      institution: u?.hideFromLeaderboards === true ? undefined : u?.institution,
       totalScore: r.totalScore,
       accuracy: r.accuracy,
       durationSeconds: r.durationSeconds,
@@ -520,6 +522,7 @@ export async function getQuizAnalytics(actor: AuthPayload, quizId: string) {
           correct: st?.correct ?? 0,
           correctRate: responses ? Number(((st?.correct ?? 0) / responses).toFixed(4)) : null,
           avgTimeSeconds: st && responses ? Number((st.timeSum / responses).toFixed(1)) : null,
+          quality: classifyQuestion(responses, st?.correct ?? 0, st?.skipped ?? 0),
         };
       })
       .sort((a, b) => (a.correctRate ?? 2) - (b.correctRate ?? 2)),

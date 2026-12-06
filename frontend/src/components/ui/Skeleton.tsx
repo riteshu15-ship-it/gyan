@@ -17,13 +17,13 @@ export function Skeleton({
   const variantStyles = {
     text: 'h-4 w-full rounded',
     circular: 'rounded-full',
-    rectangular: 'rounded-xl',
+    rectangular: 'rounded-input',
   };
 
   return (
     <div
       className={cn(
-        'animate-pulse bg-slate-200 dark:bg-slate-700/60',
+        'animate-pulse bg-line motion-reduce:animate-none',
         variantStyles[variant],
         className
       )}

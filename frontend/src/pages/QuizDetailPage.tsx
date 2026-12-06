@@ -57,7 +57,7 @@ export function QuizDetailPage() {
           title="Quiz not found"
           description={apiError(error, 'This quiz may be private, closed or removed.')}
         />
-        <Link to="/quizzes" className="inline-flex items-center gap-1.5 text-sm font-semibold text-electric-600 dark:text-sky-200">
+        <Link to="/quizzes" className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary ">
           <ArrowLeft className="h-4 w-4" aria-hidden /> Back to quizzes
         </Link>
       </div>
@@ -77,7 +77,7 @@ export function QuizDetailPage() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
-      <Link to="/quizzes" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white">
+      <Link to="/quizzes" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink ">
         <ArrowLeft className="h-4 w-4" aria-hidden /> All quizzes
       </Link>
 
@@ -89,27 +89,27 @@ export function QuizDetailPage() {
           {quiz.visibility === 'unlisted' && <Badge>Private</Badge>}
         </div>
         <div>
-          <h1 className="font-display text-3xl font-extrabold text-slate-900 dark:text-white">{quiz.title}</h1>
-          {quiz.createdBy?.name && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">Created by {quiz.createdBy.name}</p>}
+          <h1 className="font-display text-3xl font-bold text-ink ">{quiz.title}</h1>
+          {quiz.createdBy?.name && <p className="mt-1 text-sm text-ink-muted ">Created by {quiz.createdBy.name}</p>}
         </div>
-        {quiz.description && <p className="text-slate-700 dark:text-slate-200">{quiz.description}</p>}
+        {quiz.description && <p className="text-ink-body ">{quiz.description}</p>}
 
         <ul className="grid gap-2 sm:grid-cols-2">
           {facts.map(({ icon: Icon, label }) => (
-            <li key={label} className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
-              <Icon className="h-4 w-4 shrink-0 text-electric-600 dark:text-sky-200" aria-hidden /> {label}
+            <li key={label} className="flex items-center gap-2 text-sm text-ink-body ">
+              <Icon className="h-4 w-4 shrink-0 text-primary " aria-hidden /> {label}
             </li>
           ))}
           {quiz.endAt && (
-            <li className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
-              <CalendarClock className="h-4 w-4 shrink-0 text-electric-600 dark:text-sky-200" aria-hidden />
+            <li className="flex items-center gap-2 text-sm text-ink-body ">
+              <CalendarClock className="h-4 w-4 shrink-0 text-primary " aria-hidden />
               Closes {new Date(quiz.endAt).toLocaleString()}
             </li>
           )}
         </ul>
 
         {quiz.my && quiz.my.attempts > 0 && (
-          <p className="rounded-2xl bg-electric-500/10 px-4 py-3 text-sm text-slate-800 dark:text-slate-100">
+          <p className="rounded-card bg-primary-soft px-4 py-3 text-sm text-ink ">
             You have played this {quiz.my.attempts} time{quiz.my.attempts > 1 ? 's' : ''}. Best score <strong>{quiz.my.bestScore ?? 0}</strong>
             {quiz.my.bestAccuracy != null && <> · best accuracy <strong>{percent(quiz.my.bestAccuracy)}</strong></>}.
           </p>
@@ -126,7 +126,7 @@ export function QuizDetailPage() {
             </Button>
           )}
           {attemptsLeft !== null && !resumeId && (
-            <span className="text-sm text-slate-600 dark:text-slate-300">
+            <span className="text-sm text-ink-muted ">
               {attemptsLeft > 0 ? `${attemptsLeft} attempt${attemptsLeft > 1 ? 's' : ''} left` : 'No attempts left'}
             </span>
           )}
@@ -135,31 +135,31 @@ export function QuizDetailPage() {
 
       {showBoard && (
         <Card className="space-y-4 p-6">
-          <h2 className="flex items-center gap-2 font-display text-xl font-bold text-slate-900 dark:text-white">
-            <Trophy className="h-5 w-5 text-amber-500" aria-hidden /> Top scores
+          <h2 className="flex items-center gap-2 font-display text-xl font-bold text-ink ">
+            <Trophy className="h-5 w-5 text-accent-text" aria-hidden /> Top scores
           </h2>
           {board && board.length > 0 ? (
             <ol className="space-y-2">
               {board.slice(0, 10).map((row) => (
-                <li key={row.userId} className="flex items-center justify-between gap-3 rounded-2xl bg-slate-900/[0.03] px-4 py-2.5 dark:bg-white/5">
+                <li key={row.userId} className="flex items-center justify-between gap-3 rounded-card bg-surface-muted px-4 py-2.5 ">
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-electric-500/15 text-sm font-bold text-electric-700 dark:text-sky-200">
+                    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary-soft text-sm font-bold text-primary ">
                       {row.rank <= 3 ? <Medal className="h-4 w-4" aria-label={`Rank ${row.rank}`} /> : row.rank}
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{row.name}</p>
-                      {row.institution && <p className="truncate text-xs text-slate-600 dark:text-slate-300">{row.institution}</p>}
+                      <p className="truncate text-sm font-semibold text-ink ">{row.name}</p>
+                      {row.institution && <p className="truncate text-xs text-ink-muted ">{row.institution}</p>}
                     </div>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="font-display font-extrabold text-slate-900 dark:text-white">{row.totalScore}</p>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-300">{percent(row.accuracy)} · {formatDuration(row.durationSeconds)}</p>
+                    <p className="font-display font-bold text-ink ">{row.totalScore}</p>
+                    <p className="text-xs text-ink-muted ">{percent(row.accuracy)} · {formatDuration(row.durationSeconds)}</p>
                   </div>
                 </li>
               ))}
             </ol>
           ) : (
-            <p className="text-sm text-slate-600 dark:text-slate-300">Nobody has finished this quiz yet. Be the first on the board!</p>
+            <p className="text-sm text-ink-muted ">Nobody has finished this quiz yet. Be the first on the board!</p>
           )}
         </Card>
       )}

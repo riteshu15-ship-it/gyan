@@ -35,6 +35,11 @@ export class AppError extends Error {
 
   // ─── Factory methods ────────────────────────────────────────
 
+  /** 429 Too Many Requests */
+  static tooManyRequests(message = 'Too many requests'): AppError {
+    return new AppError(message, 429, 'RATE_LIMIT_EXCEEDED');
+  }
+
   /** 400 Bad Request */
   static badRequest(message = 'Bad request', details?: unknown): AppError {
     return new AppError(message, 400, 'BAD_REQUEST', true, details);

@@ -47,7 +47,7 @@ export function AssignmentProgressPage() {
     return (
       <div className="mx-auto max-w-lg space-y-4">
         <EmptyState icon={Users} title="Progress unavailable" description={apiError(error, 'You can only view your own assignments.')} />
-        <Link to="/studio/classes" className="text-sm font-semibold text-electric-600 dark:text-sky-200">← Back to classes</Link>
+        <Link to="/studio/classes" className="text-sm font-semibold text-primary ">← Back to classes</Link>
       </div>
     );
   }
@@ -85,17 +85,17 @@ export function AssignmentProgressPage() {
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-start">
         <div>
-          <Link to={`/studio/classes/${a.classId}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white">
+          <Link to={`/studio/classes/${a.classId}`} className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink ">
             <ArrowLeft className="h-4 w-4" aria-hidden /> {a.className}
           </Link>
-          <h1 className="mt-1 font-display text-2xl font-extrabold text-slate-900 dark:text-white sm:text-3xl">{a.quizTitle}</h1>
-          <p className="mt-1 inline-flex flex-wrap items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+          <h1 className="mt-1 font-display text-2xl font-bold text-ink sm:text-3xl">{a.quizTitle}</h1>
+          <p className="mt-1 inline-flex flex-wrap items-center gap-2 text-sm text-ink-body ">
             <CalendarClock className="h-4 w-4" aria-hidden />
-            Deadline {new Date(a.dueAt).toLocaleString()} · <span className={due.overdue ? 'font-semibold text-rose-600 dark:text-rose-400' : 'font-semibold'}>{due.text}</span>
+            Deadline {new Date(a.dueAt).toLocaleString()} · <span className={due.overdue ? 'font-semibold text-danger-text ' : 'font-semibold'}>{due.text}</span>
             {a.allowLate && <Badge size="sm">Late work accepted</Badge>}
             {a.status === 'cancelled' && <Badge variant="error" size="sm">Cancelled</Badge>}
           </p>
-          {a.note && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">“{a.note}”</p>}
+          {a.note && <p className="mt-1 text-sm text-ink-muted ">“{a.note}”</p>}
         </div>
         <div className="flex flex-wrap gap-2">
           <Button variant="secondary" leftIcon={<Download className="h-4 w-4" />} disabled={rows.length === 0} onClick={exportCsv}>CSV</Button>
@@ -108,9 +108,9 @@ export function AssignmentProgressPage() {
       <div className="grid grid-cols-2 gap-3 md:grid-cols-6">
         {tiles.map(({ icon: Icon, label, value }) => (
           <Card key={label} className="flex flex-col items-center gap-1 p-4 text-center">
-            <Icon className="h-5 w-5 text-electric-600 dark:text-sky-200" aria-hidden />
-            <p className="font-display text-xl font-extrabold text-slate-900 dark:text-white">{value}</p>
-            <p className="text-xs text-slate-600 dark:text-slate-300">{label}</p>
+            <Icon className="h-5 w-5 text-primary " aria-hidden />
+            <p className="font-display text-xl font-bold text-ink ">{value}</p>
+            <p className="text-xs text-ink-muted ">{label}</p>
           </Card>
         ))}
       </div>
@@ -133,8 +133,8 @@ export function AssignmentProgressPage() {
             {rows.map((r) => (
               <TableRow key={r.userId}>
                 <TableCell>
-                  <p className="font-semibold text-slate-900 dark:text-white">{r.name}</p>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-400">{r.email}</p>
+                  <p className="font-semibold text-ink ">{r.name}</p>
+                  <p className="text-xs text-ink-muted ">{r.email}</p>
                 </TableCell>
                 <TableCell><Badge variant={STATUS_VARIANT[r.status]} size="sm">{ASSIGNMENT_STATUS_LABEL[r.status]}</Badge></TableCell>
                 <TableCell className="font-bold">{r.score ?? '—'}</TableCell>

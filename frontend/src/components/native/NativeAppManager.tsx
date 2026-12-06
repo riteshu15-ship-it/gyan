@@ -7,6 +7,13 @@ import { StatusBar, Style } from '@capacitor/status-bar';
 import { SplashScreen } from '@capacitor/splash-screen';
 import { WifiOff } from 'lucide-react';
 
+/** Reads a colour token (an "r g b" triplet in CSS) and returns it as #RRGGBB for native APIs. */
+function tokenToHex(token: string): string {
+  const raw = getComputedStyle(document.documentElement).getPropertyValue(token).trim();
+  const [r, g, b] = raw.split(/\s+/).map((n) => Math.max(0, Math.min(255, Number(n) || 0)));
+  return `#${[r, g, b].map((n) => n.toString(16).padStart(2, '0')).join('')}`;
+}
+
 export function NativeAppManager() {
   const navigate = useNavigate();
   const [isOffline, setIsOffline] = useState(false);
@@ -14,8 +21,9 @@ export function NativeAppManager() {
   useEffect(() => {
     // ── 1. Status Bar & Splash Screen Styling ───────────────
     if (Capacitor.isNativePlatform()) {
-      StatusBar.setStyle({ style: Style.Dark }).catch(() => {});
-      StatusBar.setBackgroundColor({ color: '#0A192F' }).catch(() => {});
+      const isDark = document.documentElement.classList.contains('dark');
+      StatusBar.setStyle({ style: isDark ? Style.Dark : Style.Light }).catch(() => {});
+      StatusBar.setBackgroundColor({ color: tokenToHex('--c-surface') }).catch(() => {});
       SplashScreen.hide().catch(() => {});
     }
 
@@ -75,7 +83,7 @@ export function NativeAppManager() {
     <>
       {/* Offline Connectivity Alert Banner */}
       {isOffline && (
-        <div className="fixed top-0 left-0 right-0 z-50 bg-rose-600 text-white px-4 py-2 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-lg animate-in slide-in-from-top-full duration-300">
+        <div className="fixed top-0 left-0 right-0 z-50 bg-danger text-danger-on px-4 py-2 text-xs sm:text-sm font-semibold flex items-center justify-center gap-2 shadow-lg animate-in slide-in-from-top-full duration-300">
           <WifiOff className="w-4 h-4 shrink-0" />
           <span>No internet connection. Waiting for network reconnection...</span>
         </div>

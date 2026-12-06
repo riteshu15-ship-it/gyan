@@ -1,9 +1,8 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Mail, ArrowLeft } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
-import { AuthHero } from '@/components/auth/AuthHero';
 import { LoginForm } from '@/components/auth/LoginForm';
 import { RegisterForm } from '@/components/auth/RegisterForm';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/Tabs';
@@ -51,31 +50,26 @@ export function AuthPage() {
   };
 
   return (
-    <div className="app-bg w-full flex flex-col lg:flex-row">
-      {/* Left Column: Hero Branding */}
-      <div className="w-full lg:w-1/2 p-4 lg:p-6 flex flex-col">
-        <AuthHero />
-      </div>
-
-      {/* Right Column: Auth Card */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-4 sm:p-8 lg:p-12">
-        <Card className="glass-nav w-full max-w-lg p-6 sm:p-8 rounded-[28px]">
+    <div className="app-bg flex w-full items-center justify-center">
+      {/* Just the sign-in and register form, centred on every screen size */}
+      <div className="flex w-full max-w-lg flex-col items-center px-4 py-8 sm:py-12">
+        <Card className="w-full p-6 sm:p-8 rounded-hero">
           {isForgotPassword ? (
             <div className="space-y-5 animate-in fade-in-50 duration-200">
               <button
                 type="button"
                 onClick={() => setIsForgotPassword(false)}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
+                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-input text-sm font-semibold text-ink-muted outline-none hover:text-ink focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <ArrowLeft className="w-3.5 h-3.5" />
                 Back to Sign In
               </button>
 
               <div>
-                <h2 className="text-2xl font-bold font-display text-slate-900 dark:text-white">
+                <h2 className="text-2xl font-bold font-display text-ink ">
                   Reset Password
                 </h2>
-                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-sm text-ink-muted ">
                   Enter your registered email address to receive a secure, single-use password reset link.
                 </p>
               </div>
@@ -104,10 +98,10 @@ export function AuthPage() {
           ) : (
             <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
               <div className="mb-6">
-                <h2 className="text-2xl font-bold font-display text-slate-900 dark:text-white">
+                <h2 className="text-2xl font-bold font-display text-ink ">
                   {activeTab === 'login' ? 'Sign In to GYAN-26' : 'Create an Account'}
                 </h2>
-                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-sm text-ink-muted ">
                   {activeTab === 'login'
                     ? 'Enter your credentials to enter the competition arena.'
                     : 'Students from Junior KG to PhD can register below.'}
@@ -129,6 +123,11 @@ export function AuthPage() {
             </Tabs>
           )}
         </Card>
+        <p className="mt-4 text-center text-xs text-ink-muted">
+          By continuing you agree to our{' '}
+          <Link to="/terms" className="font-medium text-primary underline underline-offset-2">Terms</Link> and{' '}
+          <Link to="/privacy" className="font-medium text-primary underline underline-offset-2">Privacy Policy</Link>.
+        </p>
       </div>
     </div>
   );

@@ -52,18 +52,18 @@ export function PracticeSetupPage() {
 
   return (
     <div className="mx-auto max-w-xl space-y-6">
-      <Link to="/quizzes" className="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white">
+      <Link to="/quizzes" className="inline-flex items-center gap-1.5 text-sm font-semibold text-ink-muted hover:text-ink ">
         <ArrowLeft className="h-4 w-4" aria-hidden /> Quizzes
       </Link>
 
       <Card className="space-y-6 p-6 sm:p-8">
         <div className="flex items-center gap-3">
-          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+          <span className="grid h-12 w-12 place-items-center rounded-card bg-success-soft text-success ">
             <Dumbbell className="h-6 w-6" aria-hidden />
           </span>
           <div>
-            <h1 className="font-display text-2xl font-extrabold text-slate-900 dark:text-white">Practice mode</h1>
-            <p className="text-sm text-slate-600 dark:text-slate-300">Pick what you want to work on. You see the answer after every question.</p>
+            <h1 className="font-display text-2xl font-bold text-ink ">Practice mode</h1>
+            <p className="text-sm text-ink-muted ">Pick what you want to work on. You see the answer after every question.</p>
           </div>
         </div>
 

@@ -36,10 +36,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
     return (
       <div className="w-full space-y-1.5">
         {label && (
-          <label htmlFor={inputId} className="block text-sm font-semibold text-slate-800 dark:text-slate-100">
+          <label htmlFor={inputId} className="block text-sm font-semibold text-ink">
             {label}
             {required && (
-              <span className="ml-0.5 text-rose-500" aria-hidden="true">
+              <span className="ml-0.5 text-danger-text" aria-hidden="true">
                 *
               </span>
             )}
@@ -48,7 +48,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
 
         <div className="relative">
           {leftIcon && (
-            <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-slate-500 dark:text-slate-400">
+            <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-ink-muted">
               {leftIcon}
             </span>
           )}
@@ -61,14 +61,13 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={!!error}
             aria-describedby={[errorId, helperId].filter(Boolean).join(' ') || undefined}
             className={cn(
-              'flex h-11 w-full rounded-xl border bg-white px-3.5 text-sm text-slate-900 shadow-sm',
-              'placeholder:text-slate-500',
-              'dark:bg-white/5 dark:text-slate-100 dark:placeholder:text-slate-400',
+              'flex h-11 w-full rounded-input border bg-surface px-3.5 text-sm text-ink',
+              'placeholder:text-ink-muted',
               'transition duration-150',
-              'outline-none focus:ring-4',
+              'outline-none focus:ring-2',
               error
-                ? 'border-rose-500 focus:border-rose-500 focus:ring-rose-500/20'
-                : 'border-slate-300 hover:border-slate-400 focus:border-electric-500 focus:ring-electric-500/20 dark:border-white/15 dark:hover:border-white/25',
+                ? 'border-danger focus:border-danger focus:ring-danger/30'
+                : 'border-line-strong hover:border-ink-muted focus:border-primary focus:ring-primary/30',
               leftIcon && 'pl-10',
               (rightIcon || isPassword) && 'pr-10',
               'disabled:cursor-not-allowed disabled:opacity-60',
@@ -80,16 +79,16 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           {isPassword ? (
             <button
               type="button"
-              tabIndex={-1}
               onClick={() => setShowPassword((prev) => !prev)}
-              className="absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-100"
+              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-r-input text-ink-muted hover:text-ink"
               aria-label={showPassword ? 'Hide password' : 'Show password'}
+              aria-pressed={showPassword}
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
           ) : (
             rightIcon && (
-              <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-slate-500 dark:text-slate-400">
+              <span className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-3.5 text-ink-muted">
                 {rightIcon}
               </span>
             )
@@ -97,12 +96,12 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         </div>
 
         {error && (
-          <p id={errorId} role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
+          <p id={errorId} role="alert" className="text-xs font-medium text-danger-text">
             {error}
           </p>
         )}
         {!error && helperText && (
-          <p id={helperId} className="text-xs text-slate-600 dark:text-slate-400">
+          <p id={helperId} className="text-xs text-ink-muted">
             {helperText}
           </p>
         )}

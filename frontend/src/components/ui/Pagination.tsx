@@ -29,9 +29,9 @@ export function Pagination({
         Previous
       </Button>
 
-      <span className="text-sm font-medium text-slate-600 dark:text-slate-400 px-3">
-        Page <span className="font-semibold text-slate-900 dark:text-slate-100">{currentPage}</span> of{' '}
-        <span className="font-semibold text-slate-900 dark:text-slate-100">{totalPages}</span>
+      <span className="text-sm font-medium text-ink-muted px-3">
+        Page <span className="font-semibold text-ink">{currentPage}</span> of{' '}
+        <span className="font-semibold text-ink">{totalPages}</span>
       </span>
 
       <Button

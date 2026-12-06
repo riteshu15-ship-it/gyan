@@ -35,7 +35,7 @@ function QuizCard({ quiz }: { quiz: Quiz }) {
   return (
     <Link
       to={`/quizzes/${quiz._id}`}
-      className="glass group flex h-full flex-col justify-between gap-4 rounded-3xl p-5 outline-none transition-all hover:-translate-y-1 hover:shadow-lifted focus-visible:ring-2 focus-visible:ring-electric-500"
+      className="glass group flex h-full flex-col justify-between gap-4 rounded-hero p-5 outline-none transition-all hover:-translate-y-1 hover:shadow-lifted focus-visible:ring-2 focus-visible:ring-primary"
     >
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -43,13 +43,13 @@ function QuizCard({ quiz }: { quiz: Quiz }) {
           {quiz.subject && <Badge size="sm">{quiz.subject.name}</Badge>}
           {inProgress && <Badge variant="warning" size="sm">In progress</Badge>}
         </div>
-        <h3 className="font-display text-lg font-bold text-slate-900 dark:text-white">{quiz.title}</h3>
+        <h3 className="font-display text-lg font-bold text-ink ">{quiz.title}</h3>
         {quiz.description && (
-          <p className="line-clamp-2 text-sm text-slate-600 dark:text-slate-300">{quiz.description}</p>
+          <p className="line-clamp-2 text-sm text-ink-muted ">{quiz.description}</p>
         )}
       </div>
       <div className="space-y-3">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-300">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted ">
           <span className="inline-flex items-center gap-1"><BookOpen className="h-3.5 w-3.5" aria-hidden /> {quiz.questionCount} questions</span>
           {quiz.timePerQuestionSeconds && (
             <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" aria-hidden /> {quiz.timePerQuestionSeconds}s each</span>
@@ -59,8 +59,8 @@ function QuizCard({ quiz }: { quiz: Quiz }) {
           )}
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-xs text-slate-500 dark:text-slate-400">by {quiz.createdBy?.name ?? 'GYAN team'}</span>
-          <span className="inline-flex items-center gap-1 text-sm font-bold text-electric-600 dark:text-sky-200">
+          <span className="text-xs text-ink-muted ">by {quiz.createdBy?.name ?? 'GYAN team'}</span>
+          <span className="inline-flex items-center gap-1 text-sm font-bold text-primary ">
             {inProgress ? 'Resume' : quiz.my?.attempts ? 'Play again' : 'Play'} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden />
           </span>
         </div>
@@ -101,13 +101,13 @@ function BrowseTab() {
             setSubmittedSearch(search.trim());
           }}
         >
-          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden />
+          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" aria-hidden />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search quizzes…"
             aria-label="Search quizzes"
-            className="glass h-11 w-full rounded-2xl pl-10 pr-4 text-sm outline-none focus:ring-2 focus:ring-electric-500"
+            className="glass h-11 w-full rounded-card pl-10 pr-4 text-sm outline-none focus:ring-2 focus:ring-primary"
           />
         </form>
         <div className="sm:w-52">
@@ -179,12 +179,12 @@ function AttemptsTab() {
             { label: 'Correct answers', value: stats.correctAnswers, icon: BookOpen },
           ].map(({ label, value, icon: Icon }) => (
             <Card key={label} className="flex items-center gap-3 p-4">
-              <span className="grid h-10 w-10 place-items-center rounded-xl bg-electric-500/15 text-electric-600 dark:text-sky-200">
+              <span className="grid h-10 w-10 place-items-center rounded-card bg-primary-soft text-primary ">
                 <Icon className="h-5 w-5" aria-hidden />
               </span>
               <div>
-                <p className="font-display text-xl font-extrabold text-slate-900 dark:text-white">{value}</p>
-                <p className="text-xs text-slate-600 dark:text-slate-300">{label}</p>
+                <p className="font-display text-xl font-bold text-ink ">{value}</p>
+                <p className="text-xs text-ink-muted ">{label}</p>
               </div>
             </Card>
           ))}
@@ -201,18 +201,18 @@ function AttemptsTab() {
               <li key={a._id}>
                 <Link
                   to={done ? `/solo/${a._id}/result` : `/solo/${a._id}`}
-                  className="glass flex items-center justify-between gap-3 rounded-2xl p-4 transition-all hover:-translate-y-0.5 hover:shadow-lifted"
+                  className="glass flex items-center justify-between gap-3 rounded-card p-4 transition-all hover:-translate-y-0.5 hover:shadow-lifted"
                 >
                   <div className="min-w-0">
-                    <p className="truncate font-semibold text-slate-900 dark:text-white">{a.title}</p>
-                    <p className="text-xs text-slate-600 dark:text-slate-300">
+                    <p className="truncate font-semibold text-ink ">{a.title}</p>
+                    <p className="text-xs text-ink-muted ">
                       {new Date(a.createdAt).toLocaleDateString()} · {a.mode === 'practice' ? 'Practice' : 'Quiz'}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-3">
                     {done ? (
                       <>
-                        <span className="font-display text-lg font-extrabold text-slate-900 dark:text-white">{a.totalScore}</span>
+                        <span className="font-display text-lg font-bold text-ink ">{a.totalScore}</span>
                         <Badge variant={a.passed ? 'success' : 'default'} size="sm">{percent(a.accuracy)}</Badge>
                       </>
                     ) : (
@@ -231,8 +231,8 @@ function AttemptsTab() {
       )}
 
       <section className="space-y-3" aria-labelledby="badges-title">
-        <h2 id="badges-title" className="font-display text-lg font-bold text-slate-900 dark:text-white">
-          Badges <span className="text-sm font-semibold text-slate-500">({daily.badges.filter((b) => b.unlocked).length}/{daily.badges.length})</span>
+        <h2 id="badges-title" className="font-display text-lg font-bold text-ink ">
+          Badges <span className="text-sm font-semibold text-ink-muted">({daily.badges.filter((b) => b.unlocked).length}/{daily.badges.length})</span>
         </h2>
         <BadgeGrid badges={daily.badges} />
       </section>
@@ -279,9 +279,9 @@ export function QuizzesPage() {
 
   return (
     <div className="space-y-8">
-      <section className="gradient-electric relative overflow-hidden rounded-[28px] p-6 text-white shadow-lifted sm:p-10">
-        <h1 className="font-display text-3xl font-extrabold sm:text-4xl">Play on your own</h1>
-        <p className="mt-2 max-w-xl text-white/90">
+      <section className="gradient-electric relative overflow-hidden rounded-hero p-6 text-hero-on shadow-lifted sm:p-10">
+        <h1 className="font-display text-3xl font-bold sm:text-4xl">Play on your own</h1>
+        <p className="mt-2 max-w-xl text-hero-on/90">
           Take a teacher’s quiz, join a class with a code, or sharpen your skills in practice mode — no team needed.
         </p>
       </section>
@@ -289,12 +289,12 @@ export function QuizzesPage() {
       <section className="grid gap-4 md:grid-cols-2">
         <Card className="space-y-3">
           <div className="flex items-center gap-3">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-electric-500/15 text-electric-600 dark:text-sky-200">
+            <span className="grid h-11 w-11 place-items-center rounded-card bg-primary-soft text-primary ">
               <KeyRound className="h-5 w-5" aria-hidden />
             </span>
             <div>
-              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">Have a code?</h2>
-              <p className="text-sm text-slate-600 dark:text-slate-300">Join your teacher’s private quiz.</p>
+              <h2 className="font-display text-lg font-bold text-ink ">Have a code?</h2>
+              <p className="text-sm text-ink-muted ">Join your teacher’s private quiz.</p>
             </div>
           </div>
           <form onSubmit={joinByCode} className="flex gap-2">
@@ -304,7 +304,7 @@ export function QuizzesPage() {
               maxLength={12}
               placeholder="e.g. K7M2QX"
               aria-label="Quiz join code"
-              className="glass h-11 min-w-0 flex-1 rounded-2xl px-4 font-mono text-sm uppercase tracking-widest outline-none focus:ring-2 focus:ring-electric-500"
+              className="glass h-11 min-w-0 flex-1 rounded-card px-4 font-mono text-sm uppercase tracking-widest outline-none focus:ring-2 focus:ring-primary"
             />
             <Button type="submit" loading={joining}>Join</Button>
           </form>
@@ -312,17 +312,17 @@ export function QuizzesPage() {
 
         <Card className="flex flex-col justify-between gap-3">
           <div className="flex items-center gap-3">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+            <span className="grid h-11 w-11 place-items-center rounded-card bg-success-soft text-success ">
               <Dumbbell className="h-5 w-5" aria-hidden />
             </span>
             <div>
-              <h2 className="font-display text-lg font-bold text-slate-900 dark:text-white">Practice mode</h2>
-              <p className="text-sm text-slate-600 dark:text-slate-300">Random questions from the official bank, your level, your pace.</p>
+              <h2 className="font-display text-lg font-bold text-ink ">Practice mode</h2>
+              <p className="text-sm text-ink-muted ">Random questions from the official bank, your level, your pace.</p>
             </div>
           </div>
           <Link
             to="/practice"
-            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-2xl bg-emerald-500/10 px-4 text-sm font-bold text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300"
+            className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-card bg-success-soft px-4 text-sm font-bold text-success hover:bg-success-soft "
           >
             Start practising <ArrowRight className="h-4 w-4" aria-hidden />
           </Link>
@@ -337,15 +337,15 @@ export function QuizzesPage() {
             aria-selected={tab === id}
             onClick={() => setTab(id)}
             className={cn(
-              'min-h-[44px] rounded-2xl px-5 text-sm font-bold transition-all',
+              'min-h-[44px] rounded-card px-5 text-sm font-bold transition-all',
               tab === id
-                ? 'bg-electric-500 text-white shadow-md'
-                : 'glass text-slate-700 hover:bg-electric-500/10 dark:text-slate-200'
+                ? 'bg-primary text-primary-on shadow-md'
+                : 'glass text-ink-body hover:bg-primary-soft '
             )}
           >
             {label}
             {id === 'assigned' && dueCount > 0 && (
-              <span className="ml-2 rounded-full bg-rose-500 px-2 py-0.5 text-[11px] text-white" aria-label={`${dueCount} to do`}>{dueCount}</span>
+              <span className="ml-2 rounded-full bg-danger px-2 py-0.5 text-xs text-danger-on" aria-label={`${dueCount} to do`}>{dueCount}</span>
             )}
           </button>
         ))}

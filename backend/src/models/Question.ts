@@ -4,8 +4,11 @@ export type QuestionType =
   | 'single_choice'
   | 'multiple_correct'
   | 'true_false'
-  | 'image_question';
-  // TODO: Add 'text_answer' in future extensible registry
+  | 'image_question'
+  /** Typed answer; `correctAnswers` holds the accepted answers and `options` is empty */
+  | 'text_answer'
+  /** Fill in the blank (write ____ in the text); same storage as text_answer */
+  | 'fill_blank';
 
 export type QuestionDifficulty = 'easy' | 'medium' | 'hard' | 'expert';
 
@@ -51,7 +54,7 @@ const questionSchema = new Schema<IQuestion>(
     },
     type: {
       type: String,
-      enum: ['single_choice', 'multiple_correct', 'true_false', 'image_question'],
+      enum: ['single_choice', 'multiple_correct', 'true_false', 'image_question', 'text_answer', 'fill_blank'],
       default: 'single_choice',
       required: true,
     },
@@ -59,7 +62,9 @@ const questionSchema = new Schema<IQuestion>(
       type: [questionOptionSchema],
       required: true,
       validate: {
-        validator: function (options: IQuestionOption[]) {
+        validator: function (this: { type?: string } | undefined, options: IQuestionOption[]) {
+          // Typed-answer questions have no options; every other type needs at least 2
+          if (this?.type === 'text_answer' || this?.type === 'fill_blank') return Array.isArray(options);
           return options && options.length >= 2;
         },
         message: 'A question must provide at least 2 options',

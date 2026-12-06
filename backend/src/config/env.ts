@@ -1,5 +1,23 @@
 import { z } from 'zod';
 
+/** Accepts true/false, 1/0, yes/no, on/off (any case). Anything else fails startup with a clear message. */
+const booleanFlag = (defaultValue: boolean) =>
+  z
+    .string()
+    .trim()
+    .toLowerCase()
+    .optional()
+    .transform((value, ctx) => {
+      if (value === undefined || value === '') return defaultValue;
+      if (['true', '1', 'yes', 'on'].includes(value)) return true;
+      if (['false', '0', 'no', 'off'].includes(value)) return false;
+      ctx.addIssue({
+        code: 'custom',
+        message: 'must be true or false',
+      });
+      return z.NEVER;
+    });
+
 /**
  * Zod schema for environment variable validation.
  * Fails fast at startup with clear error messages if any required vars are missing.
@@ -39,6 +57,18 @@ const envSchema = z
   EMAILJS_PRIVATE_KEY: z.string().optional(),
   EMAIL_FROM_NAME: z.string().default('GYAN-26'),
 
+  // Error monitoring: off unless a DSN is set (also needs `npm install @sentry/node`)
+  SENTRY_DSN: z
+    .string()
+    .trim()
+    .optional()
+    .transform((value) => (value ? value : undefined))
+    .pipe(z.string().url('SENTRY_DSN must be a valid URL').optional()),
+
+  // Feature flags (default off). Data is never deleted when a flag is off.
+  FEATURE_DONATIONS: booleanFlag(false),
+  FEATURE_TEAMS: booleanFlag(false),
+
   // Seed
   SEED_ADMIN_EMAIL: z.string().email().optional(),
   SEED_ADMIN_PASSWORD: z.string().optional(),
@@ -53,7 +83,7 @@ const envSchema = z
     ] as const) {
       if (!cfg[key]) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: 'custom',
           path: [key],
           message: `${key} is required in production (EmailJS)`,
         });

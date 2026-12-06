@@ -76,8 +76,8 @@ export function ResultScorecardPage() {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] gap-3">
-        <div className="w-10 h-10 border-4 border-brand-blue border-t-transparent rounded-full animate-spin" />
-        <p className="text-sm font-medium text-slate-500">Calculating verified scorecard...</p>
+        <div className="w-10 h-10 border-4 border-primary/30 border-t-transparent rounded-full animate-spin" />
+        <p className="text-sm font-medium text-ink-muted">Calculating verified scorecard...</p>
       </div>
     );
   }
@@ -87,12 +87,12 @@ export function ResultScorecardPage() {
   const rank = result.rank;
   const podiumStyles =
     rank === 1
-      ? 'from-amber-400 via-amber-300 to-yellow-500 text-slate-900 border-amber-300 shadow-amber-500/20'
+      ? 'bg-accent text-accent-on border-accent'
       : rank === 2
-      ? 'from-slate-300 via-slate-200 to-slate-400 text-slate-900 border-slate-300'
+      ? 'bg-surface-muted text-ink border-line-strong'
       : rank === 3
-      ? 'from-amber-700 via-amber-600 to-yellow-800 text-white border-amber-600'
-      : 'from-brand-blue to-blue-600 text-white border-blue-500';
+      ? 'bg-accent-soft text-ink border-accent/40'
+      : 'bg-primary text-primary-on border-primary';
 
   return (
     <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in-50 duration-200 pb-16">
@@ -100,7 +100,7 @@ export function ResultScorecardPage() {
       <div className="flex items-center justify-between">
         <Link
           to="/dashboard"
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted hover:text-ink transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Dashboard</span>
@@ -110,14 +110,14 @@ export function ResultScorecardPage() {
           variant="secondary"
           size="sm"
           onClick={() => navigate(`/leaderboard?competitionId=${result.competitionId._id}`)}
-          leftIcon={<Trophy className="w-4 h-4 text-amber-500" />}
+          leftIcon={<Trophy className="w-4 h-4 text-accent-text" />}
         >
           View Tournament Leaderboard
         </Button>
       </div>
 
       {/* ── HEADER SCORECARD BANNER ─────────────────────────────────── */}
-      <div className="glass rounded-3xl p-6 sm:p-8 shadow-sm relative overflow-hidden">
+      <div className="glass rounded-hero p-6 sm:p-8 shadow-sm relative overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -129,29 +129,29 @@ export function ResultScorecardPage() {
               )}
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold font-display text-slate-900 dark:text-white">
+            <h1 className="text-2xl sm:text-3xl font-bold font-display text-ink ">
               {result.competitionId.name}
             </h1>
 
-            <p className="text-xs sm:text-sm text-slate-500">
-              Squad: <strong className="text-slate-900 dark:text-white">{result.teamId.name}</strong> • Completed in{' '}
+            <p className="text-xs sm:text-sm text-ink-muted">
+              Squad: <strong className="text-ink ">{result.teamId.name}</strong> • Completed in{' '}
               {result.totalDurationSeconds}s
             </p>
           </div>
 
           {/* Rank Badge / Trophy */}
           <div
-            className={`flex flex-col items-center justify-center p-5 rounded-3xl bg-gradient-to-tr border shadow-lg min-w-[140px] text-center ${podiumStyles}`}
+            className={`flex flex-col items-center justify-center p-5 rounded-hero border shadow-lg min-w-[140px] text-center ${podiumStyles}`}
           >
             <Trophy className="w-8 h-8 mb-1 drop-shadow" />
-            <span className="text-[10px] font-bold uppercase tracking-wider opacity-80">
+            <span className="text-xs font-bold uppercase tracking-wider opacity-80">
               Tournament Rank
             </span>
-            <span className="text-3xl sm:text-4xl font-black font-display mt-0.5">
+            <span className="text-3xl sm:text-4xl font-bold font-display mt-0.5">
               #{rank}
             </span>
             {result.isProvisional && (
-              <span className="text-[9px] font-semibold opacity-75 mt-0.5">
+              <span className="text-xs font-semibold opacity-75 mt-0.5">
                 (Subject to final matches)
               </span>
             )}
@@ -159,31 +159,31 @@ export function ResultScorecardPage() {
         </div>
 
         {/* 4 Key Metrics */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 mt-8 pt-6 border-t border-slate-100 dark:border-slate-800">
-          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 text-center">
-            <p className="text-[10px] font-bold uppercase text-slate-600 dark:text-slate-400">Total Squad Score</p>
-            <p className="text-2xl font-black font-display text-brand-blue mt-1">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 mt-8 pt-6 border-t border-line ">
+          <div className="p-3.5 rounded-card bg-surface-muted text-center">
+            <p className="text-xs font-bold uppercase text-ink-muted ">Total Squad Score</p>
+            <p className="text-2xl font-bold font-display text-primary mt-1">
               {result.totalScore}
             </p>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 text-center">
-            <p className="text-[10px] font-bold uppercase text-slate-600 dark:text-slate-400">Squad Accuracy</p>
-            <p className="text-2xl font-black font-display text-emerald-500 mt-1">
+          <div className="p-3.5 rounded-card bg-surface-muted text-center">
+            <p className="text-xs font-bold uppercase text-ink-muted ">Squad Accuracy</p>
+            <p className="text-2xl font-bold font-display text-success mt-1">
               {Math.round(result.accuracy * 100)}%
             </p>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 text-center">
-            <p className="text-[10px] font-bold uppercase text-slate-600 dark:text-slate-400">Correct Answers</p>
-            <p className="text-2xl font-black font-display text-purple-500 mt-1">
+          <div className="p-3.5 rounded-card bg-surface-muted text-center">
+            <p className="text-xs font-bold uppercase text-ink-muted ">Correct Answers</p>
+            <p className="text-2xl font-bold font-display text-primary mt-1">
               {result.correctCount}
             </p>
           </div>
 
-          <div className="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/40 text-center">
-            <p className="text-[10px] font-bold uppercase text-slate-600 dark:text-slate-400">Total Duration</p>
-            <p className="text-2xl font-black font-display text-slate-700 dark:text-slate-200 mt-1">
+          <div className="p-3.5 rounded-card bg-surface-muted text-center">
+            <p className="text-xs font-bold uppercase text-ink-muted ">Total Duration</p>
+            <p className="text-2xl font-bold font-display text-ink-body mt-1">
               {result.totalDurationSeconds}s
             </p>
           </div>
@@ -192,8 +192,8 @@ export function ResultScorecardPage() {
 
       {/* ── SQUAD PLAYER BREAKDOWN ───────────────────────────────────── */}
       <div className="space-y-4">
-        <h2 className="text-lg font-bold font-display text-slate-900 dark:text-white flex items-center gap-2">
-          <Users className="w-5 h-5 text-brand-blue" />
+        <h2 className="text-lg font-bold font-display text-ink flex items-center gap-2">
+          <Users className="w-5 h-5 text-primary" />
           <span>Squad Member Performance</span>
         </h2>
 
@@ -212,16 +212,16 @@ export function ResultScorecardPage() {
               <TableRow key={p.userId}>
                 <TableCell>
                   <div className="flex items-center gap-2.5">
-                    <Avatar src={p.avatar} name={p.name} size="sm" className="w-8 h-8 rounded-lg" />
+                    <Avatar src={p.avatar} name={p.name} size="sm" className="w-8 h-8 rounded-input" />
                     <div>
-                      <p className="font-semibold text-xs text-slate-900 dark:text-white">
+                      <p className="font-semibold text-xs text-ink ">
                         {p.name}
                       </p>
-                      <p className="text-[10px] text-slate-600 dark:text-slate-400">Player ID: {p.userId.slice(-6)}</p>
+                      <p className="text-xs text-ink-muted ">Player ID: {p.userId.slice(-6)}</p>
                     </div>
                   </div>
                 </TableCell>
-                <TableCell className="font-bold text-sm text-brand-blue">
+                <TableCell className="font-bold text-sm text-primary">
                   {p.playerScore} pts
                 </TableCell>
                 <TableCell className="text-xs">
@@ -232,7 +232,7 @@ export function ResultScorecardPage() {
                     {Math.round(p.accuracy * 100)}%
                   </Badge>
                 </TableCell>
-                <TableCell className="text-xs font-mono text-slate-500">
+                <TableCell className="text-xs font-mono text-ink-muted">
                   {p.avgResponseTime}s
                 </TableCell>
               </TableRow>
@@ -245,11 +245,11 @@ export function ResultScorecardPage() {
       {questions.length > 0 && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold font-display text-slate-900 dark:text-white flex items-center gap-2">
-              <HelpCircle className="w-5 h-5 text-purple-500" />
+            <h2 className="text-lg font-bold font-display text-ink flex items-center gap-2">
+              <HelpCircle className="w-5 h-5 text-primary" />
               <span>Question Review & Explanations</span>
             </h2>
-            <span className="text-xs text-slate-600 dark:text-slate-400 font-medium">
+            <span className="text-xs text-ink-muted font-medium">
               {questions.length} Questions Evaluated
             </span>
           </div>
@@ -261,18 +261,18 @@ export function ResultScorecardPage() {
               return (
                 <div
                   key={q.questionIndex}
-                  className="glass rounded-2xl overflow-hidden transition-all shadow-sm"
+                  className="glass rounded-card overflow-hidden transition-all shadow-sm"
                 >
                   <button
                     type="button"
                     onClick={() => setExpandedQuestion(isOpen ? null : q.questionIndex)}
-                    className="w-full flex items-center justify-between p-4 text-left hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                    className="w-full flex items-center justify-between p-4 text-left hover:bg-surface-muted transition-colors"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-xl bg-purple-50 dark:bg-purple-950 flex items-center justify-center text-xs font-bold text-purple-600 dark:text-purple-400">
+                      <div className="w-8 h-8 rounded-card bg-primary-soft flex items-center justify-center text-xs font-bold text-primary ">
                         Q{q.questionIndex}
                       </div>
-                      <p className="text-sm font-semibold text-slate-900 dark:text-white truncate max-w-md sm:max-w-xl">
+                      <p className="text-sm font-semibold text-ink truncate max-w-md sm:max-w-xl">
                         {q.text}
                       </p>
                     </div>
@@ -282,15 +282,15 @@ export function ResultScorecardPage() {
                         {q.points} pts
                       </Badge>
                       {isOpen ? (
-                        <ChevronUp className="w-4 h-4 text-slate-600 dark:text-slate-400" />
+                        <ChevronUp className="w-4 h-4 text-ink-muted " />
                       ) : (
-                        <ChevronDown className="w-4 h-4 text-slate-600 dark:text-slate-400" />
+                        <ChevronDown className="w-4 h-4 text-ink-muted " />
                       )}
                     </div>
                   </button>
 
                   {isOpen && (
-                    <div className="p-5 border-t border-slate-100 dark:border-slate-800 space-y-4 bg-slate-50/50 dark:bg-slate-950/20 text-xs">
+                    <div className="p-5 border-t border-line space-y-4 bg-surface-muted text-xs">
                       {/* Options Grid */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         {q.options.map((opt) => {
@@ -299,24 +299,24 @@ export function ResultScorecardPage() {
                           return (
                             <div
                               key={opt.id}
-                              className={`p-3 rounded-xl border flex items-center gap-2.5 ${
+                              className={`p-3 rounded-card border flex items-center gap-2.5 ${
                                 isCorrect
-                                  ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 text-emerald-900 dark:text-emerald-200 font-semibold'
-                                  : 'glass border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300'
+                                  ? 'bg-success-soft border-success/40 text-success font-semibold'
+                                  : 'glass border-line text-ink-muted '
                               }`}
                             >
                               <span
-                                className={`w-6 h-6 rounded-lg flex items-center justify-center text-xs font-bold ${
+                                className={`w-6 h-6 rounded-input flex items-center justify-center text-xs font-bold ${
                                   isCorrect
-                                    ? 'bg-emerald-600 text-white'
-                                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                                    ? 'bg-success text-surface'
+                                    : 'bg-surface-muted text-ink-muted '
                                 }`}
                               >
                                 {opt.id}
                               </span>
                               <span>{opt.text}</span>
                               {isCorrect && (
-                                <CheckCircle className="w-4 h-4 text-emerald-600 ml-auto" />
+                                <CheckCircle className="w-4 h-4 text-success ml-auto" />
                               )}
                             </div>
                           );
@@ -325,8 +325,8 @@ export function ResultScorecardPage() {
 
                       {/* Explanation */}
                       {q.explanation && (
-                        <div className="p-3.5 bg-blue-50 dark:bg-blue-950/40 rounded-xl border border-blue-100 dark:border-blue-900 text-slate-700 dark:text-slate-300">
-                          <p className="font-bold text-brand-blue mb-1 flex items-center gap-1.5">
+                        <div className="p-3.5 bg-info-soft rounded-card border border-info/30 text-ink-body ">
+                          <p className="font-bold text-primary mb-1 flex items-center gap-1.5">
                             <Sparkles className="w-3.5 h-3.5" />
                             Official Explanation
                           </p>
@@ -336,7 +336,7 @@ export function ResultScorecardPage() {
 
                       {/* Squad Submissions */}
                       <div className="pt-2">
-                        <p className="font-bold text-slate-700 dark:text-slate-300 mb-2">
+                        <p className="font-bold text-ink-body mb-2">
                           Squad Submissions
                         </p>
                         <div className="space-y-1.5">
@@ -345,13 +345,13 @@ export function ResultScorecardPage() {
                             return (
                               <div
                                 key={ans.userId}
-                                className="flex items-center justify-between p-2 rounded-lg glass"
+                                className="flex items-center justify-between p-2 rounded-input glass"
                               >
-                                <span className="font-medium text-slate-900 dark:text-white">
+                                <span className="font-medium text-ink ">
                                   {playerObj?.name || 'Player'}
                                 </span>
                                 <div className="flex items-center gap-2">
-                                  <span className="font-mono text-slate-600 dark:text-slate-400">
+                                  <span className="font-mono text-ink-muted ">
                                     Picked: [{ans.selectedOptions.join(', ')}]
                                   </span>
                                   {ans.isCorrect ? (

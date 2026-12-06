@@ -3,8 +3,11 @@ import { User } from '../models/User.js';
 import { AppError } from '../utils/AppError.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';
 import { generateAccessToken, generateRefreshToken, verifyRefreshToken } from '../utils/jwt.js';
-import { sendVerificationEmail, sendPasswordResetEmail } from './email.service.js';
+import { sendPasswordResetEmail } from './email.service.js';
+import { verifyRegistrationOtp } from './otp.service.js';
 import { logger } from '../utils/logger.js';
+import { cleanPhone, phoneVariants } from '../utils/phone.js';
+import { afterFailure, isLocked, minutesLeft } from '../utils/lockout.js';
 import type { IUser, TokenPair, PublicUser } from '../types/index.js';
 import type { RegisterInput } from '../validators/auth.validator.js';
 
@@ -32,9 +35,9 @@ function generateTokens(user: IUser): TokenPair {
  * Register a new user account.
  *
  * - Checks for duplicate email/phone
+ * - Verifies the emailed 6-digit code (proves the email is theirs)
  * - Hashes password with argon2
  * - Enforces guardian fields for minors
- * - Sends verification email
  * - Returns token pair and public user
  */
 export async function register(
@@ -48,11 +51,14 @@ export async function register(
 
   // Check for existing phone
   if (data.phone) {
-    const existingPhone = await User.findOne({ phone: data.phone });
+    const existingPhone = await User.findOne({ phone: { $in: phoneVariants(cleanPhone(data.phone)) } });
     if (existingPhone) {
       throw AppError.conflict('An account with this phone number already exists');
     }
   }
+
+  // Prove they own the email: the code from POST /auth/register/send-otp (single use)
+  await verifyRegistrationOtp(data.email, data.otp);
 
   // Hash password
   const hashedPassword = await hashPassword(data.password);
@@ -63,8 +69,6 @@ export async function register(
   const isMinor = age < 18;
 
   // Build user document
-  const emailVerificationToken = crypto.randomBytes(32).toString('hex');
-
   const userData: Partial<IUser> = {
     name: data.name,
     email: data.email,
@@ -76,11 +80,8 @@ export async function register(
     city: data.city,
     state: data.state,
     country: data.country,
-    emailVerificationToken: crypto
-      .createHash('sha256')
-      .update(emailVerificationToken)
-      .digest('hex'),
-    emailVerificationExpires: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
+    // The emailed code already proved ownership of this address
+    isEmailVerified: true,
   };
 
   // Guardian fields for minors
@@ -105,11 +106,6 @@ export async function register(
   user.refreshToken = tokens.refreshToken;
   await user.save();
 
-  // Send verification email (non-blocking — don't fail registration if email fails)
-  sendVerificationEmail(user, emailVerificationToken).catch((err) => {
-    logger.error({ err, userId: user._id }, 'Failed to send verification email');
-  });
-
   logger.info({ userId: user._id, email: user.email }, 'User registered');
 
   return { tokens, user: user.toPublicJSON() };
@@ -127,17 +123,35 @@ export async function login(
   // Determine whether identifier is email or phone
   const trimmed = identifier.trim();
   const isEmail = trimmed.includes('@');
-  const query = isEmail ? { email: trimmed.toLowerCase() } : { phone: trimmed };
+  // Phones are stored with or without +91, so check both spellings of the cleaned number
+  const query = isEmail ? { email: trimmed.toLowerCase() } : { phone: { $in: phoneVariants(cleanPhone(trimmed)) } };
 
-  const user = await User.findOne(query).select('+password');
+  const user = await User.findOne(query).select('+password +failedLoginAttempts +lockUntil');
   if (!user) {
     throw AppError.unauthorized('Invalid email or password');
+  }
+
+  // Per-account lockout (the IP limiter alone cannot stop guesses spread across many IPs)
+  if (isLocked(user)) {
+    throw new AppError(
+      `Too many failed sign-in attempts. Try again in ${minutesLeft(user)} minute(s) or reset your password.`,
+      429,
+      'ACCOUNT_LOCKED'
+    );
   }
 
   // Verify password FIRST so that account state is never revealed to someone
   // who does not know the password.
   const isMatch = await verifyPassword(user.password, password).catch(() => false);
   if (!isMatch) {
+    const next = afterFailure(user);
+    await User.updateOne(
+      { _id: user._id },
+      next.lockUntil
+        ? { $set: { failedLoginAttempts: 0, lockUntil: next.lockUntil } }
+        : { $set: { failedLoginAttempts: next.failedLoginAttempts }, $unset: { lockUntil: '' } }
+    );
+    if (next.lockUntil) logger.warn({ userId: user._id }, 'Account locked after repeated failed logins');
     throw AppError.unauthorized('Invalid email or password');
   }
 
@@ -151,6 +165,8 @@ export async function login(
   // Save refresh token and update last login
   user.refreshToken = tokens.refreshToken;
   user.lastLoginAt = new Date();
+  user.failedLoginAttempts = 0;
+  user.lockUntil = undefined;
   await user.save();
 
   logger.info({ userId: user._id }, 'User logged in');

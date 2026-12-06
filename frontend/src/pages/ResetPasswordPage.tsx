@@ -40,19 +40,19 @@ export function ResetPasswordPage() {
 
   return (
     <div className="app-bg flex items-center justify-center p-4">
-      <Card className="w-full max-w-md p-8 rounded-3xl space-y-5">
+      <Card className="w-full max-w-md p-8 rounded-hero space-y-5">
         <div>
-          <h1 className="text-2xl font-bold font-display text-slate-900 dark:text-white">
+          <h1 className="text-2xl font-bold font-display text-ink ">
             Set a new password
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-sm text-ink-muted ">
             Choose a strong password you haven&apos;t used before.
           </p>
         </div>
 
         {!token ? (
           <div className="space-y-4">
-            <p className="text-sm text-rose-500" role="alert">
+            <p className="text-sm text-danger-text" role="alert">
               This reset link is invalid or incomplete.
             </p>
             <Link to="/auth">
@@ -81,7 +81,7 @@ export function ResetPasswordPage() {
               {...register('confirmPassword')}
             />
             {serverError && (
-              <p className="text-sm text-rose-500" role="alert">
+              <p className="text-sm text-danger-text" role="alert">
                 {serverError}
               </p>
             )}

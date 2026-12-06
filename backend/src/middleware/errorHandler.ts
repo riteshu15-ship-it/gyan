@@ -3,6 +3,7 @@ import mongoose from 'mongoose';
 import { ZodError } from 'zod';
 import { AppError } from '../utils/AppError.js';
 import { logger } from '../utils/logger.js';
+import { reportError } from '../utils/errorReporter.js';
 import { env } from '../config/env.js';
 
 /**
@@ -12,13 +13,13 @@ import { env } from '../config/env.js';
  */
 export function errorHandler(
   err: Error,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction
 ): void {
   // ── Zod Validation Error → 400 ─────────────────────────────
   if (err instanceof ZodError) {
-    const details = err.errors.map((e) => ({
+    const details = err.issues.map((e) => ({
       field: e.path.join('.'),
       message: e.message,
     }));
@@ -108,6 +109,7 @@ export function errorHandler(
 
   // ── Unknown / unexpected errors ────────────────────────────
   logger.error({ err }, 'Unhandled error');
+  reportError(err, { method: req.method, path: req.path });
 
   res.status(500).json({
     error: {

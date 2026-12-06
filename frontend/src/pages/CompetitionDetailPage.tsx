@@ -13,6 +13,7 @@ import {
   Play,
 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
+import { useFeatures } from '@/hooks/useFeatures';
 import { Card } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -55,6 +56,7 @@ interface UserTeamItem {
 export function CompetitionDetailPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
+  const { features, isLoading: featuresLoading } = useFeatures();
   const navigate = useNavigate();
 
   const [competition, setCompetition] = useState<CompetitionDetail | null>(null);
@@ -73,7 +75,7 @@ export function CompetitionDetailPage() {
         setLoading(true);
         const [compRes, teamsRes, regRes] = await Promise.all([
           api.get(`/competitions/${id}`),
-          user ? api.get('/teams/my') : Promise.resolve({ data: { data: [] } }),
+          user && features.teams ? api.get('/teams/my') : Promise.resolve({ data: { data: [] } }),
           user ? api.get('/competitions/my/registrations') : Promise.resolve({ data: { data: [] } }),
         ]);
 
@@ -94,16 +96,16 @@ export function CompetitionDetailPage() {
       }
     };
 
-    if (id) {
+    if (id && !featuresLoading) {
       fetchData();
     }
-  }, [id, user]);
+  }, [id, user, features.teams, featuresLoading]);
 
   if (loading) {
     return (
       <div className="py-20 text-center">
-        <div className="w-10 h-10 border-4 border-brand-blue/30 border-t-brand-blue rounded-full animate-spin mx-auto" />
-        <p className="mt-3 text-sm text-slate-500">Loading competition...</p>
+        <div className="w-10 h-10 border-4 border-primary/30 border-t-brand-blue rounded-full animate-spin mx-auto" />
+        <p className="mt-3 text-sm text-ink-muted">Loading competition...</p>
       </div>
     );
   }
@@ -168,7 +170,8 @@ export function CompetitionDetailPage() {
     }
   };
 
-  const isRegistrationOpen = competition.status === 'Registration Open';
+  const deadlinePassed = new Date(competition.registrationDeadline).getTime() < Date.now();
+  const isRegistrationOpen = competition.status === 'Registration Open' && !deadlinePassed;
   const isLive = competition.status === 'Live';
   const totalMinutes = Math.round(
     (competition.numberOfQuestions * competition.timePerQuestionSeconds) / 60
@@ -178,21 +181,21 @@ export function CompetitionDetailPage() {
     <div className="max-w-4xl mx-auto space-y-8 animate-in fade-in-50 duration-200">
       <Link
         to="/competitions"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-white transition-colors"
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-muted hover:text-ink transition-colors"
       >
         <ArrowLeft className="w-4 h-4" />
         Back to Competitions
       </Link>
 
       {/* Main Overview Card */}
-      <Card className="p-6 sm:p-8 glass rounded-3xl shadow-md space-y-6">
+      <Card className="p-6 sm:p-8 glass rounded-hero shadow-md space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2 mb-2">
               <Badge variant="warning">{competition.status}</Badge>
               <Badge variant="info">{competition.category}</Badge>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold font-display text-slate-900 dark:text-white">
+            <h1 className="text-2xl sm:text-3xl font-bold font-display text-ink ">
               {competition.name}
             </h1>
           </div>
@@ -202,7 +205,7 @@ export function CompetitionDetailPage() {
               isLive ? (
                 <Button
                   size="lg"
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-lg shadow-emerald-600/20"
+                  className="bg-success hover:bg-success/90 text-surface shadow-lg "
                   onClick={handleEnterLobby}
                   loading={enteringLobby}
                   leftIcon={<Play className="w-4 h-4 fill-current" />}
@@ -215,6 +218,10 @@ export function CompetitionDetailPage() {
                   Squad Registered
                 </Badge>
               )
+            ) : isRegistrationOpen && competition.participationMode === 'team' && !features.teams ? (
+              <Button size="lg" disabled>
+                Team entries unavailable
+              </Button>
             ) : isRegistrationOpen ? (
               <Button
                 size="lg"
@@ -224,57 +231,57 @@ export function CompetitionDetailPage() {
               </Button>
             ) : (
               <Button size="lg" disabled>
-                Registration Closed
+                {competition.status === 'Registration Open' && deadlinePassed ? 'Deadline passed' : 'Registration Closed'}
               </Button>
             )}
           </div>
         </div>
 
-        <p className="text-slate-600 dark:text-slate-300 text-sm leading-relaxed">
+        <p className="text-ink-muted text-sm leading-relaxed">
           {competition.description}
         </p>
 
         {/* Competition Metrics Cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 text-center">
-            <Users className="w-5 h-5 text-brand-blue mx-auto mb-1" />
-            <p className="text-xs text-slate-600 dark:text-slate-400">Participation</p>
-            <p className="text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">
+          <div className="p-4 rounded-card bg-surface-muted border border-line text-center">
+            <Users className="w-5 h-5 text-primary mx-auto mb-1" />
+            <p className="text-xs text-ink-muted ">Participation</p>
+            <p className="text-sm font-bold text-ink mt-0.5">
               {competition.participationMode === 'individual'
                 ? 'Solo Player'
                 : `Squad of ${competition.allowedTeamSize}`}
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 text-center">
-            <Clock className="w-5 h-5 text-emerald-500 mx-auto mb-1" />
-            <p className="text-xs text-slate-600 dark:text-slate-400">Time per Q</p>
-            <p className="text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">
+          <div className="p-4 rounded-card bg-surface-muted border border-line text-center">
+            <Clock className="w-5 h-5 text-success mx-auto mb-1" />
+            <p className="text-xs text-ink-muted ">Time per Q</p>
+            <p className="text-sm font-bold text-ink mt-0.5">
               {competition.timePerQuestionSeconds}s (~{totalMinutes} min)
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 text-center">
-            <Trophy className="w-5 h-5 text-amber-500 mx-auto mb-1" />
-            <p className="text-xs text-slate-600 dark:text-slate-400">Questions</p>
-            <p className="text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">
+          <div className="p-4 rounded-card bg-surface-muted border border-line text-center">
+            <Trophy className="w-5 h-5 text-accent-text mx-auto mb-1" />
+            <p className="text-xs text-ink-muted ">Questions</p>
+            <p className="text-sm font-bold text-ink mt-0.5">
               {competition.numberOfQuestions} Qs
             </p>
           </div>
 
-          <div className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/50 border border-slate-100 dark:border-slate-800 text-center">
-            <Award className="w-5 h-5 text-blue-500 mx-auto mb-1" />
-            <p className="text-xs text-slate-600 dark:text-slate-400">Certificates</p>
-            <p className="text-sm font-bold text-slate-800 dark:text-slate-100 mt-0.5">
+          <div className="p-4 rounded-card bg-surface-muted border border-line text-center">
+            <Award className="w-5 h-5 text-info mx-auto mb-1" />
+            <p className="text-xs text-ink-muted ">Certificates</p>
+            <p className="text-sm font-bold text-ink mt-0.5">
               QR Verifiable
             </p>
           </div>
         </div>
 
         {/* Schedule box in IST */}
-        <div className="p-4 rounded-2xl bg-blue-50/60 dark:bg-blue-950/20 border border-blue-100 dark:border-blue-900 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
-          <div className="flex items-center gap-2 text-slate-700 dark:text-slate-300">
-            <Calendar className="w-4 h-4 text-brand-blue" />
+        <div className="p-4 rounded-card bg-info-soft border border-info/30 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2 text-ink-body ">
+            <Calendar className="w-4 h-4 text-primary" />
             <span>
               <strong>Match Time (IST):</strong>{' '}
               {new Date(competition.startAt).toLocaleString('en-IN', {
@@ -285,7 +292,7 @@ export function CompetitionDetailPage() {
             </span>
           </div>
 
-          <div className="text-rose-600 dark:text-rose-400 font-medium">
+          <div className="text-danger-text font-medium">
             Deadline:{' '}
             {new Date(competition.registrationDeadline).toLocaleString('en-IN', {
               timeZone: 'Asia/Kolkata',
@@ -297,16 +304,21 @@ export function CompetitionDetailPage() {
 
         {/* Rules & Guidelines */}
         <div className="space-y-3 pt-2">
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">
+          <h3 className="text-base font-bold text-ink ">
             Competition Rules & Scoring
           </h3>
-          <ul className="text-xs text-slate-600 dark:text-slate-300 space-y-2 list-disc list-inside">
+          <ul className="text-xs text-ink-muted space-y-2 list-disc list-inside">
             <li>
-              Base Points: <span className="font-semibold text-brand-blue">{competition.scoringConfig?.basePoints || 100}</span> points per correct answer.
+              Base Points: <span className="font-semibold text-primary">{competition.scoringConfig?.basePoints || 100}</span> points per correct answer.
             </li>
             <li>
-              Speed Bonus: Up to <span className="font-semibold text-emerald-600 dark:text-emerald-400">+{competition.scoringConfig?.speedBonusMax || 50}</span> points rewarded for faster submissions.
+              Speed Bonus: Up to <span className="font-semibold text-success ">+{competition.scoringConfig?.speedBonusMax || 50}</span> points rewarded for faster submissions.
             </li>
+            {(competition.scoringConfig?.penaltyWrong ?? 0) !== 0 && (
+              <li>
+                Each wrong answer costs <span className="font-semibold">{competition.scoringConfig.penaltyWrong}</span> points.
+              </li>
+            )}
             <li>
               Tie-Breaker Rule: Server-authoritative resolution based on <span className="font-semibold capitalize">{competition.tieBreakRules}</span>.
             </li>
@@ -317,6 +329,9 @@ export function CompetitionDetailPage() {
               An official QR-verifiable certificate will be issued upon competition completion.
             </li>
           </ul>
+          {competition.rulesText && (
+            <p className="whitespace-pre-line rounded-input bg-surface-muted p-3 text-sm text-ink-body">{competition.rulesText}</p>
+          )}
         </div>
       </Card>
 
@@ -329,12 +344,12 @@ export function CompetitionDetailPage() {
       >
         <div className="space-y-4 pt-2">
           {competition.participationMode === 'individual' ? (
-            <p className="text-xs text-slate-600 dark:text-slate-300">
+            <p className="text-xs text-ink-muted ">
               This is a solo competition. You will participate independently under the category <strong>{competition.category}</strong>.
             </p>
           ) : (
             <div className="space-y-3">
-              <p className="text-xs text-slate-600 dark:text-slate-300">
+              <p className="text-xs text-ink-muted ">
                 This competition requires a complete squad of exactly <strong>{competition.allowedTeamSize} players</strong> in category <strong>{competition.category}</strong>.
               </p>
 
@@ -354,9 +369,9 @@ export function CompetitionDetailPage() {
                   </Select>
                 </div>
               ) : (
-                <div className="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-300 space-y-2">
+                <div className="p-4 rounded-card bg-accent-soft border border-accent/30 text-xs text-accent-text space-y-2">
                   <div className="flex items-center gap-2 font-semibold">
-                    <AlertCircle className="w-4 h-4 text-amber-600" />
+                    <AlertCircle className="w-4 h-4 text-accent-text" />
                     <span>No Eligible Squads Ready</span>
                   </div>
                   <p>

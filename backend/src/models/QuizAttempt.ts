@@ -7,6 +7,8 @@ export type AttemptStatus = 'in_progress' | 'finished';
 export interface IAttemptAnswer {
   questionId: Types.ObjectId;
   selectedOptions: string[];
+  /** What the student typed (text_answer / fill_blank questions only) */
+  typedAnswer?: string;
   isCorrect: boolean;
   scoreAwarded: number;
   speedBonusAwarded: number;
@@ -62,6 +64,7 @@ const answerSchema = new Schema<IAttemptAnswer>(
   {
     questionId: { type: Schema.Types.ObjectId, ref: 'Question', required: true },
     selectedOptions: { type: [String], default: [] },
+    typedAnswer: { type: String },
     isCorrect: { type: Boolean, default: false },
     scoreAwarded: { type: Number, default: 0 },
     speedBonusAwarded: { type: Number, default: 0 },
