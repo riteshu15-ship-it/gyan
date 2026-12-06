@@ -78,6 +78,8 @@ function comp(over: Record<string, unknown> = {}) {
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.create.mockImplementation(async (d: Record<string, unknown>) => ({ _id: { toString: () => 'new-id' }, ...d }));
+  // assignQuestionsToCompetition reads the current questions with find(...).lean() before replacing them
+  mocks.qFind.mockReturnValue({ lean: () => Promise.resolve([]) });
 });
 
 describe('who can manage a competition', () => {
