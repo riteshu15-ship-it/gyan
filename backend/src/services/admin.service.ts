@@ -369,7 +369,7 @@ export async function assignQuestionsToCompetition(
 
   // Live competitions are answered by tapping options, so typed-answer questions are solo-only
   const typedCount = await Question.countDocuments({
-    _id: { $in: questionIds },
+    _id: { $in: uniqueIds },
     type: { $in: ['text_answer', 'fill_blank'] },
   });
   if (typedCount > 0) {

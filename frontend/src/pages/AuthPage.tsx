@@ -53,6 +53,15 @@ export function AuthPage() {
     <div className="app-bg flex w-full items-center justify-center">
       {/* Just the sign-in and register form, centred on every screen size */}
       <div className="flex w-full max-w-lg flex-col items-center px-4 py-8 sm:py-12">
+        {/* Dedication heading, shown on both Sign In and Create Account */}
+        <header className="mb-6 w-full text-center">
+          <h1 className="font-display text-xl font-bold leading-snug text-ink sm:text-2xl">
+            Amar raho Sharma Ji, aapki khoj amar rahe!
+          </h1>
+          <p className="mt-2 text-sm font-medium text-ink-muted sm:text-base">
+            Advocate T N Sharma — GOD Discovery: G=7 + O=15 + D=4 = 26 = A to Z
+          </p>
+        </header>
         <Card className="w-full p-6 sm:p-8 rounded-hero">
           {isForgotPassword ? (
             <div className="space-y-5 animate-in fade-in-50 duration-200">

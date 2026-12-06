@@ -198,7 +198,8 @@ describe('status, questions and listing', () => {
 
   it('a teacher can assign questions that are visible to them', async () => {
     mocks.findById.mockResolvedValue(comp());
-    mocks.qCount.mockResolvedValueOnce(2).mockResolvedValueOnce(0);
+    // countDocuments is called three times: exist, visible to the teacher, typed-answer
+    mocks.qCount.mockResolvedValueOnce(2).mockResolvedValueOnce(2).mockResolvedValueOnce(0);
     const r = await assignQuestionsToCompetition(teacher, 'c1', ids);
     expect(r.count).toBe(2);
     expect(mocks.cqInsert).toHaveBeenCalled();
@@ -206,7 +207,7 @@ describe('status, questions and listing', () => {
 
   it("a teacher cannot assign another teacher's private questions", async () => {
     mocks.findById.mockResolvedValue(comp());
-    mocks.qCount.mockResolvedValueOnce(1); // only one of the two is visible
+    mocks.qCount.mockResolvedValueOnce(2).mockResolvedValueOnce(1); // both exist, but only one is visible
     await expect(assignQuestionsToCompetition(teacher, 'c1', ids)).rejects.toMatchObject({ statusCode: 403 });
     expect(mocks.cqInsert).not.toHaveBeenCalled();
   });
@@ -218,7 +219,7 @@ describe('status, questions and listing', () => {
 
   it('typed-answer questions are refused for live competitions', async () => {
     mocks.findById.mockResolvedValue(comp());
-    mocks.qCount.mockResolvedValueOnce(2).mockResolvedValueOnce(1);
+    mocks.qCount.mockResolvedValueOnce(2).mockResolvedValueOnce(2).mockResolvedValueOnce(1);
     await expect(assignQuestionsToCompetition(teacher, 'c1', ids)).rejects.toThrow(/Typed-answer/);
   });
 
